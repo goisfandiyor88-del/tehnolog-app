@@ -81,6 +81,14 @@ nav.tabs a svg{width:24px;height:24px}
 nav.tabs a[aria-current]{color:var(--ink)}nav.tabs a[aria-current] svg{color:var(--sk);background:var(--sul);border-radius:8px}
 :focus-visible{outline:3px solid var(--sul);outline-offset:2px}
 .empty{padding:30px 10px;text-align:center;color:var(--mute)}
+details.sec{padding:0;margin:8px 0;border-radius:12px}details.sec>summary{padding:14px 14px;font-size:17px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:52px}
+details.sec>summary::-webkit-details-marker{display:none}details.sec>summary::after{content:'▾';color:var(--mute);transition:transform .15s}details.sec[open]>summary::after{transform:rotate(180deg)}
+details.sec>.secb{padding:0 14px 14px}details.sec[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+.savebar #msg:empty{display:none}.savebar{position:sticky;bottom:calc(60px + env(safe-area-inset-bottom));background:var(--bg);padding:10px 0 8px;z-index:4;margin-top:6px}
+#msg a{color:var(--teal);font-weight:700;margin-left:4px}
+.jt{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.jt table{min-width:640px;font-size:14px}.jt th{background:var(--field);padding:8px 6px;vertical-align:bottom;line-height:1.2}
+.jt th small{font-weight:400}.jt td{padding:9px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.jt tbody tr{cursor:pointer}.jt tbody tr:active{background:var(--field)}
+.jt .fc{position:sticky;left:0;background:var(--bg);white-space:nowrap;font-weight:600;z-index:1}.jt th.fc{background:var(--field)}.jt tfoot td{font-weight:800;border-top:2px solid var(--ink)}.nil{color:var(--line)}
 details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
 summary{font-weight:700;cursor:pointer;min-height:30px}
 @media(max-width:380px){.row3{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -100,7 +108,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='3.0';
+const APP_VERSION='3.1';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -142,7 +150,7 @@ function calc(e){const p=e.p,t=e.type||'acid',z={type:t};
   const p2o5=raw*p.cp/100/p.norm*(p.efk?p.kvyh/92:1);
   const dg=raw*pgPerT({...p.pg,cp:p.cp}),wet=dg*(100+p.pg.w)/100;
   Object.assign(z,{m3:e.mode==='cnt'?num(e.b)-num(e.a):e.mode==='m3'?num(e.v):phys/p.rho,phys,mng,a94,raw,p2o5,
-   efkRaw:p.efk?raw:0,efkMng:p.efk?mng:0,efkP:p.efk?p2o5:0,dg:p.efk?dg:NaN,wet:p.efk?wet:NaN,ok:Number.isFinite(mng)&&mng>0,main:raw})}
+   acidPhys:phys,efkPhys:p.efk?phys:0,efkRaw:p.efk?raw:0,efkMng:p.efk?mng:0,efkP:p.efk?p2o5:0,dg:p.efk?dg:NaN,wet:p.efk?wet:NaN,ok:Number.isFinite(mng)&&mng>0,main:raw})}
  else if(t==='nh3'){const nh3=e.nmode==='m3'?num(e.nv)*p.rho:num(e.nv);Object.assign(z,{nh3,ok:nh3>0,main:nh3})}
  else if(t==='efk'){const pa=e.emode==='phys'?num(e.ev)*num(e.ec)/100:num(e.ev);Object.assign(z,{pa,phys:e.emode==='phys'?num(e.ev):NaN,ok:pa>0,main:pa})}
  else{const q=num(e.pv),pp=Number.isFinite(num(e.pp))?num(e.pp):p.p0,pn=Number.isFinite(num(e.pn))?num(e.pn):p.n0;
@@ -155,7 +163,7 @@ function snapshot(d){const s=st(),t=d.type||'acid';
  const sup=s.suppliers.find(x=>x.id===d.sup)||s.suppliers[0],pr=s.products.find(x=>x.id===d.prod)||s.products[0];
  return{supName:sup?.name,rho:num(sup?.rho),c:num(sup?.c),prodName:pr?.name,k1:num(pr?.k1),norm:num(pr?.norm),cp:num(pr?.cp),efk:!!pr?.efk,
   kvyh:num(d.kvyh??s.kvyh),basis:s.basis,k1conc:num(s.k1conc),pg:Object.fromEntries(Object.entries(s.pg).map(([k,v])=>[k,num(v)]))}}
-function totals(list){const T={mng:0,raw:0,p2o5:0,efkRaw:0,efkMng:0,efkP:0,dg:0,nh3:0,pa:0,prod:0,pIn:0,nIn:0,needP:0,needN:0,needRaw:0,needMng:0,nAcid:0,nPa:0,nProd:0};
+function totals(list){const T={acidPhys:0,efkPhys:0,mng:0,raw:0,p2o5:0,efkRaw:0,efkMng:0,efkP:0,dg:0,nh3:0,pa:0,prod:0,pIn:0,nIn:0,needP:0,needN:0,needRaw:0,needMng:0,nAcid:0,nPa:0,nProd:0};
  for(const e of list){const r=calc(e);for(const k in T)if(Number.isFinite(r[k]))T[k]+=r[k];
   if(r.type==='acid'&&r.efkP>0)T.nAcid++;if(r.type==='efk')T.nPa++;if(r.type==='prod')T.nProd++}return T}
 
@@ -189,9 +197,8 @@ function viewInput(){const s=st(),d=S.draft;
  <details><summary>Дополнительно</summary>
   ${t==='acid'?`<label style="margin-top:8px">K вых, % (по графику от pH отмытого фосфогипса)${numIn('kvyh',d.kvyh??s.kvyh,'%')}</label>`:''}
   <label style="margin-top:8px">Примечание<input class="plain" data-k="note" value="${esc(d.note||'')}" placeholder="например, остановка на 2 ч"></label></details>
- <button class="btn wide" id="saveE" type="button">${editing?'Сохранить изменения':'Записать в журнал'}</button>
- ${editing?'<button class="btn ghost wide" id="cancelE" type="button" style="margin-top:8px">Отменить правку</button>':''}
- <div class="ok" id="msg"></div>`;
+ <div class="savebar"><div class="ok" id="msg" style="margin:0 0 6px"></div><button class="btn wide" id="saveE" type="button">${editing?'Сохранить изменения':'Записать в журнал'}</button>
+ ${editing?'<button class="btn ghost wide" id="cancelE" type="button" style="margin-top:8px">Отменить правку</button>':''}</div>`;
  const qty=()=>{if(t!=='acid')return;if(d.mode==='cnt')d.a??=lastEnd(d.sup,d.unit);
   $('#qty').innerHTML=d.mode==='cnt'
   ?`<div class="row"><label>Показание на начало${numIn('a',d.a,'м³')}</label><label>На конец${numIn('b',d.b,'м³',1)}</label></div>
@@ -224,7 +231,9 @@ function viewInput(){const s=st(),d=S.draft;
   if(editing)S.entries[S.entries.findIndex(x=>x.id===editing.id)]=e;else S.entries.push(e);
   S.draft={type:d.type,date:d.date,shift:d.shift,unit:d.unit,sup:d.sup,prod:d.prod,mode:d.mode,nmode:d.nmode,emode:d.emode,ec:d.ec};
   if(d.type==='acid'&&d.mode==='cnt')S.draft.a=d.b;save();viewInput();$('#msg').style.color='';
-  $('#msg').textContent=t==='acid'?`Записано: ${f(r.raw,1)} т сырья, ${f(r.mng,1)} т МНГ.`:t==='nh3'?`Записано: аммиак ${f(r.nh3,2)} т.`:t==='efk'?`Записано: ЭФК ${f(r.pa,2)} т P₂O₅.`:`Записано: ${f(r.prod,1)} т аммофоса.`});
+  const when=new Date(e.date+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+', смена '+e.shift;
+  const what=t==='acid'?`графы «Кислота» ${f(r.phys,1)} т, «Сырьё» ${f(r.raw,1)} т, «P₂O₅ ЭФК» ${f(r.p2o5,2)} т`:t==='nh3'?`графа «Аммиак» ${f(r.nh3,2)} т`:t==='efk'?`графа «ЭФК на АФ» ${f(r.pa,2)} т P₂O₅`:`графа «Аммофос» ${f(r.prod,1)} т`;
+  month=e.date.slice(0,7);$('#msg').innerHTML=`✓ Сохранено в журнал (${esc(when)}): ${what}. <a href="#log">Открыть журнал</a>`});
  if(editing)$('#cancelE').addEventListener('click',()=>{S.draft={};save();location.hash='log'})}
 
 /* ---------- журнал ---------- */
@@ -234,42 +243,60 @@ function entLine(e){const r=calc(e),t=r.type;
  if(t==='nh3')return['Аммиак',f(r.nh3,2)+' т',e.nmode==='m3'?`${f(num(e.nv),1)} м³ × ${f(e.p.rho,3)}`:'по приборам учёта'];
  if(t==='efk')return['ЭФК на аммофос',f(r.pa,2)+' т P₂O₅',e.emode==='phys'?`${f(r.phys,1)} т × ${f(num(e.ec),1)} %`:'в 100 % P₂O₅'];
  return[esc(e.p.name),f(r.prod,1)+' т',`P₂O₅ ${f(r.pIn,2)} т · N ${f(r.nIn,2)} т · анализ ${f(r.pp,1)}:${f(r.pn,1)}`]}
-function viewLog(){const list=S.entries.filter(e=>e.date.slice(0,7)===month).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift)||b.t-a.t);
- const T=totals(list),days=[...new Set(list.map(e=>e.date))];
- $('#app').innerHTML=`<h2>Журнал</h2>
- <div class="row"><label>Месяц<input class="plain" type="month" id="mon" value="${month}"></label>
- <label>&nbsp;<button class="btn ghost" id="cp" type="button">Скопировать для Excel</button></label></div>
- <div class="sum"><div><i>Кислота МНГ</i><b>${f(T.mng,1)} т</b></div><div><i>Фосфатное сырьё</i><b>${f(T.raw,1)} т</b></div>
- <div><i>P₂O₅ ЭФК (выработка)</i><b>${f(T.p2o5,1)} т</b></div><div><i>Фосфогипс сух.</i><b>${f(T.dg,0)} т</b></div>
- <div><i>Аммиак</i><b>${f(T.nh3,2)} т</b></div><div><i>ЭФК на аммофос</i><b>${f(T.pa,1)} т</b></div>
- <div><i>Аммофос</i><b>${f(T.prod,1)} т</b></div><div><i>P₂O₅ в аммофосе</i><b>${f(T.pIn,1)} т</b></div></div>
- <p class="note">Записей за месяц: ${list.length}. Оперативные данные — не первичный бухгалтерский учёт.</p><div class="ok" id="lmsg"></div>
- ${list.length?days.map(day=>{const de=list.filter(e=>e.date===day);
+const COLS=[['acidPhys','Кислота','т',1],['mng','МНГ','т',1],['raw','Сырьё','т',1],['p2o5','P₂O₅ ЭФК','т',2],['nh3','Аммиак','т',2],['pa','ЭФК на АФ','т P₂O₅',2],['prod','Аммофос','т',1]];
+let logMode='table',logDay=null;
+function viewLog(){let list=S.entries.filter(e=>e.date.slice(0,7)===month).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift)||b.t-a.t);
+ const T=totals(list);
+ // таблица: строка = дата + смена, графа = вид данных
+ const keys=[...new Set([...list].reverse().map(e=>e.date+'|'+e.shift))];
+ const cell=(v,d)=>Number.isFinite(v)&&v!==0?f(v,d):'<span class="nil">·</span>';
+ const table=`<div class="jt"><table><thead><tr><th class="fc">Дата · смена</th>${COLS.map(c=>`<th class="r">${c[1]}<br><small>${c[2]}</small></th>`).join('')}</tr></thead><tbody>
+  ${keys.map(k=>{const [dt,sh]=k.split('|'),R=totals(list.filter(e=>e.date===dt&&e.shift===sh));
+   return`<tr data-day="${esc(dt)}"><td class="fc">${new Date(dt+'T00:00').toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})} · ${esc(sh)}</td>${COLS.map(c=>`<td class="r">${cell(R[c[0]],c[3])}</td>`).join('')}</tr>`}).join('')}
+  </tbody><tfoot><tr><td class="fc">Итого</td>${COLS.map(c=>`<td class="r">${cell(T[c[0]],c[3])}</td>`).join('')}</tr></tfoot></table></div>
+  <p class="note">Нажмите на строку, чтобы открыть записи этого дня для правки.</p>`;
+ if(logDay)list=list.filter(e=>e.date===logDay);
+ const days=[...new Set(list.map(e=>e.date))];
+ const recs=list.length?days.map(day=>{const de=list.filter(e=>e.date===day);
   return`<section class="day"><header>${new Date(day+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'})}<span>${de.length} зап.</span></header>
   ${de.map(e=>{const [a,b,c]=entLine(e);return`<div class="ent"><div class="t">Смена ${esc(e.shift)} · ${esc(e.unit)} · ${a}</div><div class="v">${b}</div>
    <div class="s">${c}${e.note?' · '+esc(e.note):''}</div>
-   <div class="acts"><button class="btn ghost sm" data-ed="${e.id}" type="button">Изменить</button><button class="btn danger sm" data-del="${e.id}" type="button">${armed===e.id?'Точно удалить?':'Удалить'}</button></div></div>`}).join('')}</section>`}).join('')
- :'<div class="empty">За этот месяц записей нет.<br>Добавьте первую на вкладке «Ввод».</div>'}`;
- $('#mon').addEventListener('change',e=>{month=e.target.value||month;viewLog()});
+   <div class="acts"><button class="btn ghost sm" data-ed="${e.id}" type="button">Изменить</button><button class="btn danger sm" data-del="${e.id}" type="button">${armed===e.id?'Точно удалить?':'Удалить'}</button></div></div>`}).join('')}</section>`}).join(''):'';
+ $('#app').innerHTML=`<h2>Журнал</h2>
+ <div class="row"><label>Месяц<input class="plain" type="month" id="mon" value="${month}"></label>
+ <label>&nbsp;<button class="btn ghost" id="cp" type="button">Скопировать для Excel</button></label></div>
+ <div class="seg" role="group" style="margin:12px 0"><button type="button" data-lm="table" aria-pressed="${logMode==='table'}">Таблица по графам</button><button type="button" data-lm="list" aria-pressed="${logMode==='list'}">Записи${logDay?' за '+new Date(logDay+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):''}</button></div>
+ <div class="ok" id="lmsg"></div>
+ ${!S.entries.some(e=>e.date.slice(0,7)===month)?'<div class="empty">За этот месяц записей нет.<br>Добавьте первую на вкладке «Ввод».</div>'
+  :logMode==='table'?table:(logDay?`<button class="btn ghost sm" id="allDays" type="button">← Все дни месяца</button>`:'')+recs}
+ <p class="note">Оперативные данные — не первичный бухгалтерский учёт.</p>`;
+ $('#mon').addEventListener('change',e=>{month=e.target.value||month;logDay=null;viewLog()});
+ document.querySelectorAll('[data-lm]').forEach(b=>b.addEventListener('click',()=>{logMode=b.dataset.lm;if(logMode==='table')logDay=null;viewLog()}));
+ document.querySelectorAll('tr[data-day]').forEach(r=>r.addEventListener('click',()=>{logDay=r.dataset.day;logMode='list';viewLog()}));
+ $('#allDays')?.addEventListener('click',()=>{logDay=null;viewLog()});
  document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{if(armed!==b.dataset.del){armed=b.dataset.del;viewLog();return}
   S.entries=S.entries.filter(x=>x.id!==armed);armed=null;save();viewLog()}));
  document.querySelectorAll('[data-ed]').forEach(b=>b.addEventListener('click',()=>{const e=S.entries.find(x=>x.id===b.dataset.ed);
   S.draft={...e,type:e.type||'acid',editId:e.id,kvyh:e.p.kvyh};delete S.draft.p;delete S.draft.id;delete S.draft.t;save();location.hash='input'}));
- $('#cp').addEventListener('click',async()=>{const h=['Дата','Смена','Цех','Вид записи','Описание','Кислота физ., т','МНГ, т','Сырьё, т','P2O5 ЭФК, т','ФГ сух., т','Аммиак, т','ЭФК на АФ (P2O5), т','Аммофос, т','P2O5 в АФ, т','Примечание'];
-  const g=(v,d)=>Number.isFinite(v)?f(v,d):'';
-  const rows=[...list].reverse().map(e=>{const r=calc(e);return[e.date,e.shift,e.unit,TYPES[r.type],entLine(e)[0].replace(/&[a-z#0-9]+;/g,''),g(r.phys,3),g(r.mng,3),g(r.raw,3),g(r.p2o5,3),g(r.dg,2),g(r.nh3,3),g(r.pa,3),g(r.prod,3),g(r.pIn,3),e.note||''].join('\t')});
-  const txt=[h.join('\t'),...rows].join('\n');try{await navigator.clipboard.writeText(txt);$('#lmsg').textContent='Скопировано — вставьте в Excel.'}catch(err){$('#lmsg').textContent='Не удалось скопировать в этом браузере.'}})}
+ $('#cp').addEventListener('click',async()=>{const all=S.entries.filter(e=>e.date.slice(0,7)===month);const g=(v,d)=>Number.isFinite(v)&&v!==0?f(v,d):'';let txt;
+  if(logMode==='table'){const ks=[...new Set(all.map(e=>e.date+'|'+e.shift))].sort();
+   txt=['Дата\tСмена\t'+COLS.map(c=>c[1]+', '+c[2]).join('\t'),...ks.map(k=>{const [dt,sh]=k.split('|'),R=totals(all.filter(e=>e.date===dt&&e.shift===sh));return dt+'\t'+sh+'\t'+COLS.map(c=>g(R[c[0]],c[3])).join('\t')}),'Итого\t\t'+COLS.map(c=>g(totals(all)[c[0]],c[3])).join('\t')].join('\n')}
+  else{const h=['Дата','Смена','Цех','Вид записи','Описание','Кислота физ., т','МНГ, т','Сырьё, т','P2O5 ЭФК, т','ФГ сух., т','Аммиак, т','ЭФК на АФ (P2O5), т','Аммофос, т','P2O5 в АФ, т','Примечание'];
+   const rows=[...all].sort((a,b)=>(a.date+a.shift).localeCompare(b.date+b.shift)).map(e=>{const r=calc(e);return[e.date,e.shift,e.unit,TYPES[r.type],entLine(e)[0].replace(/&[a-z#0-9]+;/g,''),g(r.phys,3),g(r.mng,3),g(r.raw,3),g(r.p2o5,3),g(r.dg,2),g(r.nh3,3),g(r.pa,3),g(r.prod,3),g(r.pIn,3),e.note||''].join('\t')});
+   txt=[h.join('\t'),...rows].join('\n')}
+  try{await navigator.clipboard.writeText(txt);$('#lmsg').textContent='Скопировано — вставьте в Excel.'}catch(err){$('#lmsg').textContent='Не удалось скопировать в этом браузере.'}})}
 
 /* ---------- сверка: обратный расчёт ---------- */
 let rec={from:today().slice(0,8)+'01',to:today(),ov:{}};
 function viewCheck(){const s=st(),a=s.amm;
  const list=S.entries.filter(e=>e.date>=rec.from&&e.date<=rec.to),T=totals(list);
- const J={prod:T.prod,pp:T.prod?T.pIn/T.prod*100:num(a.p),pn:T.prod?T.nIn/T.prod*100:num(a.n),pa:T.nPa?T.pa:T.efkP,nh3:T.nh3,raw:T.efkRaw,mng:T.efkMng};
+ const J={prod:T.prod,pp:T.prod?T.pIn/T.prod*100:num(a.p),pn:T.prod?T.nIn/T.prod*100:num(a.n),pa:T.nPa?T.pa:T.efkP,nh3:T.nh3,raw:T.efkRaw,acid:T.efkPhys};
+ const cAvg=T.efkPhys>0?T.efkMng/T.efkPhys*100:num(s.k1conc);
  const V=k=>Number.isFinite(num(rec.ov[k]))?num(rec.ov[k]):J[k];
  const fld=(k,l,u,d,hint)=>`<label>${l}${hint?` <small style="font-weight:400">${hint}</small>`:''}<div class="in"><input type="number" inputmode="decimal" step="any" data-ov="${k}" value="${esc(rec.ov[k]??'')}" placeholder="${Number.isFinite(J[k])?f(J[k],d).replace(/\s/g,''):'0'}"><span>${u}</span></div></label>`;
  const Q=V('prod'),pp=V('pp'),P=Q*pp/100;
- const N={pa:num(a.efkN),nh3:num(a.nh3),raw:num(a.nat),mng:num(a.mng)};
- const rows=[['pa','ЭФК на аммофос, P₂O₅',2],['nh3','Аммиак',2],['raw','Фосфатное сырьё (натура)',1],['mng','Серная кислота, МНГ',1]];
+ const N={pa:num(a.efkN),nh3:num(a.nh3),raw:num(a.nat),acid:num(a.mng)/(cAvg/100)};
+ const rows=[['pa','ЭФК на аммофос, P₂O₅',2],['nh3','Аммиак',2],['raw','Фосфатное сырьё (натура)',1],['acid','Серная кислота, физ. вес',1]];
  const tol=num(s.tol);let big=false;
  const tr=rows.map(([k,n,d])=>{const fa=V(k),nd=P*N[k],dev=fa-nd,pc=nd?dev/nd*100:NaN,has=Number.isFinite(fa)&&fa>0&&Number.isFinite(nd)&&nd>0;
   if(has&&Math.abs(pc)>tol)big=true;
@@ -288,13 +315,14 @@ function viewCheck(){const s=st(),a=s.amm;
  <h3>Факт за период</h3>
  <div class="row">${fld('prod','Выпуск аммофоса, физ. вес','т',1)}${fld('pp','P₂O₅ в аммофосе','%',2)}</div>
  <div class="row" style="margin-top:10px">${fld('pa','ЭФК на аммофос','т P₂O₅',2,!T.nPa&&T.efkP?'(из выработки ЭФК)':'')}${fld('nh3','Аммиак','т',2)}</div>
- <div class="row" style="margin-top:10px">${fld('raw','Фосфатное сырьё на ЭФК','т',1)}${fld('mng','Серная кислота на ЭФК, МНГ','т',1)}</div>
+ <div class="row" style="margin-top:10px">${fld('raw','Фосфатное сырьё на ЭФК','т',1)}${fld('acid','Серная кислота на ЭФК','т',1)}</div>
+ <p class="note">Кислота — в тоннах физического веса; норма МНГ пересчитана по средней концентрации кислоты за период: ${f(cAvg,1)} %.</p>
  <div class="bar"><button class="btn ghost sm" id="reset" type="button">Вернуть данные журнала</button></div>
  <div class="card"><div class="main"><span>Выпуск в 100 % P₂O₅</span><span><b>${f(P,1)}</b> <small>т</small></span></div>
   <p style="margin:8px 0 0">${f(Q,1)} т × ${f(pp,2)} %. По израсходованной ЭФК по норме должно получиться <b>${f(byP,1)} т</b> аммофоса${Number.isFinite(byP)&&byP>0&&Q>0?`, заявлено ${f(Q,1)} т — <b>${Q>=byP?'на '+f(Q-byP,1)+' т больше':'на '+f(byP-Q,1)+' т меньше'}</b>`:''}.</p></div>
  <h3>По каждому сырью</h3>${tr}
  ${big?`<div class="warn">Отклонение больше ${f(tol,0)} % (допуск задаётся в «Настройках»). Большая «экономия» обычно означает недоучёт расхода сырья или завышение выпуска; перерасход — потери или недоучёт продукции. Проверьте учёт.</div>`:''}
- <p class="note">Нормы: ${esc(a.name)}, на 1 т 100 % P₂O₅ — ЭФК ${f(N.pa,3)}, фоссырьё ${f(N.raw,3)}, H₂SO₄ МНГ ${f(N.mng,3)}, NH₃ ${f(N.nh3,3)} Сырьё и кислота сравниваются верно, если вся ЭФК периода пошла на аммофос, без учёта остатков в ёмкостях.</p>`;
+ <p class="note">Нормы: ${esc(a.name)}, на 1 т 100 % P₂O₅ — ЭФК ${f(N.pa,3)}, фоссырьё ${f(N.raw,3)}, H₂SO₄ МНГ ${f(num(a.mng),3)} (= ${f(N.acid,3)} т кислоты ${f(cAvg,1)} %), NH₃ ${f(N.nh3,3)}. Сырьё и кислота сравниваются верно, если вся ЭФК периода пошла на аммофос, без учёта остатков в ёмкостях.</p>`;
  document.querySelectorAll('[data-ov]').forEach(el=>el.addEventListener('change',()=>{const v=el.value.trim();if(v==='')delete rec.ov[el.dataset.ov];else rec.ov[el.dataset.ov]=v;viewCheck()}));
  $('#from').addEventListener('change',e=>{rec.from=e.target.value||rec.from;viewCheck()});$('#to').addEventListener('change',e=>{rec.to=e.target.value||rec.to;viewCheck()});
  $('#reset').addEventListener('click',()=>{rec.ov={};viewCheck()});
@@ -304,6 +332,7 @@ function viewCheck(){const s=st(),a=s.amm;
   viewCheck()}))}
 
 /* ---------- настройки ---------- */
+const secOpen=i=>(S.ui&&S.ui.sec&&S.ui.sec[i])?' open':'';
 function viewSettings(){const s=st();
  $('#app').innerHTML=`<h2>Настройки</h2>
  <div style="border:2px solid var(--sul);border-radius:12px;padding:12px;margin-bottom:14px"><b>Файл норм предприятия</b>
@@ -312,16 +341,17 @@ function viewSettings(){const s=st();
  <button class="btn ghost sm" id="npaste" type="button">Вставить текстом</button><button class="btn ghost sm" id="nexp" type="button">Скопировать мои нормы</button></div>
  <textarea id="ntext" rows="3" style="display:none;margin-top:8px" placeholder="Вставьте текст файла норм и нажмите «Вставить текстом» ещё раз"></textarea></div>
  <p class="note">Задаются один раз. Каждая запись журнала сохраняет параметры на момент ввода — изменение настроек не меняет старые записи.</p>
- <h3>Серная кислота: поставщики</h3><div class="scroll"><table><thead><tr><th>Название</th><th>ρ, г/см³</th><th>C, %</th><th></th></tr></thead><tbody>
+ <div class="bar"><button class="btn ghost sm" id="openAll" type="button">Развернуть все</button><button class="btn ghost sm" id="closeAll" type="button">Свернуть все</button></div>
+ <details class="sec" data-sec="0"${secOpen(0)}><summary>Серная кислота: поставщики</summary><div class="secb"><div class="scroll"><table><thead><tr><th>Название</th><th>ρ, г/см³</th><th>C, %</th><th></th></tr></thead><tbody>
   ${s.suppliers.map((r,i)=>`<tr><td style="width:46%"><input data-t="suppliers" data-i="${i}" data-c="name" value="${esc(r.name)}"></td>${['rho','c'].map(c=>`<td><input type="number" inputmode="decimal" step="any" data-t="suppliers" data-i="${i}" data-c="${c}" value="${esc(r[c])}"></td>`).join('')}<td><button class="x" type="button" data-rm="suppliers" data-i="${i}" aria-label="Удалить">×</button></td></tr>`).join('')}</tbody></table></div>
  <button class="btn ghost sm" type="button" data-add="suppliers">+ Добавить</button>
- <h3>Продукты ЭФК и коэффициенты</h3>
+ </div></details><details class="sec" data-sec="1"${secOpen(1)}><summary>Продукты ЭФК и коэффициенты</summary><div class="secb">
  ${s.products.map((r,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">
   <div style="display:flex;gap:6px;align-items:center"><input class="plain" data-t="products" data-i="${i}" data-c="name" value="${esc(r.name)}" aria-label="Название продукта"><button class="x" type="button" data-rm="products" data-i="${i}" aria-label="Удалить">×</button></div>
   <div class="row3" style="margin-top:8px">${[['k1','K₁'],['norm','Норма P₂O₅'],['cp','P₂O₅ сырья, %']].map(([c,l])=>`<label>${l}<input class="plain" type="number" inputmode="decimal" step="any" data-t="products" data-i="${i}" data-c="${c}" value="${esc(r[c])}"></label>`).join('')}</div>
   <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink)"><input type="checkbox" style="width:22px;min-height:22px" data-t="products" data-i="${i}" data-c="efk"${r.efk?' checked':''}>Производство ЭФК (учитывать K вых и фосфогипс)</label></div>`).join('')}
  <button class="btn ghost sm" type="button" data-add="products">+ Добавить продукт</button>
- <h3>Аммофос и аммиак</h3>
+ </div></details><details class="sec" data-sec="2"${secOpen(2)}><summary>Аммофос и аммиак</summary><div class="secb">
  <label>Марка и сырьё (из файла норм)<select id="ammp">${Object.entries(presets()).map(([k,v])=>`<option value="${k}"${s.amm.grade===k?' selected':''}>${esc(v.name)}</option>`).join('')}<option value="own"${presets()[s.amm.grade]?'':' selected'}>Свои нормы</option></select></label>
  <div class="row" style="margin-top:10px"><label>P₂O₅ по марке, %<input class="plain" type="number" step="any" data-a="p" value="${esc(s.amm.p)}"></label><label>N по марке, %<input class="plain" type="number" step="any" data-a="n" value="${esc(s.amm.n)}"></label></div>
  <p class="note">Нормы на 1 т 100 % P₂O₅ в продукте:</p>
@@ -329,17 +359,21 @@ function viewSettings(){const s=st();
  <div class="row3" style="margin-top:10px"><label>Плотность NH₃, т/м³<input class="plain" type="number" step="any" data-g="nh3rho" value="${esc(s.nh3rho)}"></label>
  <label>P₂O₅ в ЭФК, %<input class="plain" type="number" step="any" data-g="efkC" value="${esc(s.efkC)}"></label>
  <label>Допуск сверки, %<input class="plain" type="number" step="any" data-g="tol" value="${esc(s.tol)}"></label></div>
- <h3>Основа для K₁</h3><select id="basis"><option value="94"${s.basis==='94'?' selected':''}>Кислота в пересчёте на 94 % (как выведен K₁)</option><option value="mng"${s.basis==='mng'?' selected':''}>Моногидрат, МНГ × K₁</option></select>
+ </div></details><details class="sec" data-sec="3"${secOpen(3)}><summary>Основа для K₁</summary><div class="secb"><select id="basis"><option value="94"${s.basis==='94'?' selected':''}>Кислота в пересчёте на 94 % (как выведен K₁)</option><option value="mng"${s.basis==='mng'?' selected':''}>Моногидрат, МНГ × K₁</option></select>
  <div class="row" style="margin-top:10px"><label>Концентрация для K₁<div class="in"><input type="number" step="any" data-g="k1conc" value="${esc(s.k1conc)}"><span>%</span></div></label>
  <label>K вых по умолчанию<div class="in"><input type="number" step="any" data-g="kvyh" value="${esc(s.kvyh)}"><span>%</span></div></label></div>
- <h3>Цеха и смены</h3><div class="row"><label>Цеха / системы (через запятую)<input class="plain" id="units" value="${esc(s.units.join(', '))}"></label>
+ </div></details><details class="sec" data-sec="4"${secOpen(4)}><summary>Цеха и смены</summary><div class="secb"><div class="row"><label>Цеха / системы (через запятую)<input class="plain" id="units" value="${esc(s.units.join(', '))}"></label>
  <label>Смены (через запятую)<input class="plain" id="shifts" value="${esc(s.shifts.join(', '))}"></label></div>
- <h3>Фосфогипс (методика)</h3><div class="row3">${[['cao','CaO, %'],['no','Н.О., %'],['os','Ост. 0,5 мм, %'],['pr','Прочие, %'],['kr','K разл, %'],['kv','K вых, %'],['w','Влага, %']].map(([k,l])=>`<label>${l}<input class="plain" type="number" step="any" data-pg="${k}" value="${esc(s.pg[k])}"></label>`).join('')}</div>
+ </div></details><details class="sec" data-sec="5"${secOpen(5)}><summary>Фосфогипс (методика)</summary><div class="secb"><div class="row3">${[['cao','CaO, %'],['no','Н.О., %'],['os','Ост. 0,5 мм, %'],['pr','Прочие, %'],['kr','K разл, %'],['kv','K вых, %'],['w','Влага, %']].map(([k,l])=>`<label>${l}<input class="plain" type="number" step="any" data-pg="${k}" value="${esc(s.pg[k])}"></label>`).join('')}</div>
  <p class="note">Выход ДГ при текущих значениях: ${f(pgPerT({...Object.fromEntries(Object.entries(s.pg).map(([k,v])=>[k,num(v)])),cp:26}),3)} т на 1 т сырья (P₂O₅ 26 %).</p>
- <h3>Резервная копия</h3><div class="bar"><button class="btn ghost sm" id="exp" type="button">Скопировать копию</button><button class="btn ghost sm" id="imp" type="button">Восстановить из копии</button><button class="btn danger sm" id="rst" type="button">Сбросить настройки</button></div>
- <textarea id="bk" rows="3" placeholder="Сюда вставьте текст копии и нажмите «Восстановить»" style="display:none"></textarea><div class="ok" id="smsg"></div>
+ </div></details><details class="sec" data-sec="6"${secOpen(6)}><summary>Резервная копия</summary><div class="secb"><div class="bar"><button class="btn ghost sm" id="exp" type="button">Скопировать копию</button><button class="btn ghost sm" id="imp" type="button">Восстановить из копии</button><button class="btn danger sm" id="rst" type="button">Сбросить настройки</button></div>
+ <textarea id="bk" rows="3" placeholder="Сюда вставьте текст копии и нажмите «Восстановить»" style="display:none"></textarea></div></details><div class="ok" id="smsg"></div>
  <p class="note">ТехноЛог, версия ${APP_VERSION}. Обновляется автоматически при запуске с интернетом.</p>`;
  const msg=t=>{$('#smsg').textContent=t};
+ const setSec=(i,o)=>{S.ui=S.ui||{};S.ui.sec=S.ui.sec||{};S.ui.sec[i]=o;save()};
+ document.querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>setSec(d.dataset.sec,d.open)));
+ $('#openAll').addEventListener('click',()=>document.querySelectorAll('details.sec').forEach(d=>{d.open=true;setSec(d.dataset.sec,true)}));
+ $('#closeAll').addEventListener('click',()=>document.querySelectorAll('details.sec').forEach(d=>{d.open=false;setSec(d.dataset.sec,false)}));
  document.querySelectorAll('[data-t]').forEach(el=>el.addEventListener('change',()=>{const r=s[el.dataset.t][el.dataset.i];r[el.dataset.c]=el.type==='checkbox'?el.checked:el.dataset.c==='name'?el.value:num(el.value);save();msg('Сохранено')}));
  document.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{s[b.dataset.rm].splice(+b.dataset.i,1);save();viewSettings()}));
  document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.add;
