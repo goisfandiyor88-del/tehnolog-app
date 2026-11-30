@@ -109,7 +109,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='3.3';
+const APP_VERSION='3.3.1';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -195,6 +195,7 @@ function viewInput(){const s=st(),d=S.draft;
   <div class="row" style="margin-top:10px"><label>P₂O₅ по анализу${numIn('pp',d.pp??'', '%')}</label><label>N по анализу${numIn('pn',d.pn??'','%')}</label></div>
   <p class="note">Если анализа нет — оставьте пустым, возьмётся марка ${f(num(s.amm.p),0)}:${f(num(s.amm.n),0)}. Марка меняется в «Настройках».</p>`;
  $('#app').innerHTML=`<h2>${editing?'Правка записи':'Новая запись'}</h2>
+ ${editing?`<div class="warn" style="color:var(--ink)">Вы исправляете запись от ${esc(new Date(editing.date+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}))}, смена ${esc(editing.shift)}. Чтобы ввести новую — нажмите «Отменить правку».</div>`:''}
  ${editing?'':`<div class="seg" role="group" aria-label="Что записываем" style="margin-bottom:12px">${Object.entries(TYPES).map(([k,l])=>`<button type="button" data-type="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div>`}
  <div class="row"><label>Дата<input class="plain" type="date" data-k="date" value="${esc(d.date)}"></label>
  <label>Смена<select data-k="shift">${opt(s.shifts,d.shift,x=>x,x=>x)}</select></label></div>
@@ -468,7 +469,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ---------- навигация ---------- */
 const V={input:viewInput,log:viewLog,check:viewCheck,tools:viewTools,settings:viewSettings};
+let lastView=null;
 function route(){const k=V[location.hash.slice(1)]?location.hash.slice(1):'input';
+ if(lastView==='input'&&k!=='input'&&S.draft&&S.draft.editId){S.draft={};save()}lastView=k;
  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===k));armed=null;V[k]();try{scrollTo(0,0)}catch(e){}}
 addEventListener('hashchange',route);route();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
