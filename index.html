@@ -109,7 +109,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='3.5';
+const APP_VERSION='3.6';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -176,9 +176,10 @@ function viewInput(){const s=st(),d=S.draft;
  const editing=d.editId?S.entries.find(x=>x.id===d.editId):null,t=d.type;
  const seg=(items,cur,attr)=>`<div class="seg" role="group">${items.map(([k,l])=>`<button type="button" data-${attr}="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
  let body='';
+ if(t==='shift')d.mode='t';
  const acidBody=`<div class="row" style="margin-top:10px"><label>Кислота от<select data-k="sup">${opt(s.suppliers,d.sup)}</select></label>
   <label>Продукт / сырьё<select data-k="prod">${opt(s.products,d.prod)}</select></label></div>
-  <div style="margin-top:12px">${seg([['t','Тонны'],['m3','м³ по счётчику'],['cnt','Показания счётчика']],d.mode,'mode')}</div><div id="qty" style="margin-top:10px"></div>`;
+  <div style="margin-top:12px${t==='shift'?';display:none':''}">${seg([['t','Тонны'],['m3','м³ по счётчику'],['cnt','Показания счётчика']],d.mode,'mode')}</div><div id="qty" style="margin-top:10px"></div>`;
  if(t==='acid')body=acidBody;
  if(t==='shift')body=`<h3 style="margin:14px 0 0">1. Расход серной кислоты и аммиака</h3>${acidBody}
   <h3 style="margin:18px 0 6px">2. Выпуск аммофоса <small style="font-weight:400;color:var(--mute)">— если уже известен</small></h3>
@@ -211,9 +212,9 @@ function viewInput(){const s=st(),d=S.draft;
   ?`<div class="row"><label>Показание на начало${numIn('a',d.a,'м³')}</label><label>На конец${numIn('b',d.b,'м³',1)}</label></div>
     <p class="note">Начальное показание подставляется из прошлой записи этой линии.</p>`
   :`<label>${d.mode==='t'?'Расход кислоты, физ. вес':'Расход по счётчику'}${numIn('v',d.v,d.mode==='t'?'т':'м³',1)}</label>`;
-  if(t==='shift'){const nh=`<label>Аммиак, расход${numIn('nv',d.nv,'т',1)}</label>`;
+  if(t==='shift'){const nh=`<label>Аммиак, т${numIn('nv',d.nv,'т',1)}</label>`;
    $('#qty').innerHTML=d.mode==='cnt'?$('#qty').innerHTML+`<div style="margin-top:10px">${nh}</div>`
-    :`<div class="row"><label>Серная кислота${d.mode==='t'?', физ. вес':', по счётчику'}${numIn('v',d.v,d.mode==='t'?'т':'м³',1)}</label>${nh}</div>`}
+    :`<div class="row"><label>Серная кислота, т${numIn('v',d.v,'т',1)}</label><label>Аммиак, т${numIn('nv',d.nv,'т',1)}</label></div>`}
   bind('#qty')};
  const tile=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
  const upd=()=>{const e={...d,p:snapshot(d)},r=calc(e),p=e.p,ok=r.ok;let h='',w=[];
@@ -251,7 +252,7 @@ function viewInput(){const s=st(),d=S.draft;
  sw('type','type');sw('mode','mode');sw('nmode','nmode');sw('emode','emode');
  $('#saveE').addEventListener('click',()=>{const keys=['date','shift','unit','type','note','sup','prod','mode','a','b','v','nmode','nv','emode','ev','ec','pv','pp','pn'];
   if(t==='shift'){const base={date:d.date,shift:d.shift,note:d.note||''},now=Date.now(),amU=s.units.find(u=>/аммоф/i.test(u))||d.unit;
-   const eA={id:uid(),t:now,...base,unit:d.unit,type:'acid',sup:d.sup,prod:d.prod,mode:d.mode,a:d.a,b:d.b,v:d.v};eA.p=snapshot({...eA,kvyh:d.kvyh});
+   const eA={id:uid(),t:now,...base,unit:d.unit,type:'acid',sup:d.sup,prod:d.prod,mode:'t',v:d.v};eA.p=snapshot({...eA,kvyh:d.kvyh});
    const rA=calc(eA);if(!rA.ok){$('#msg').style.color='var(--warn)';$('#msg').textContent='Введите расход серной кислоты больше нуля.';return}
    const out=[eA],parts=[`«Кислота» ${f(rA.phys,1)} т`,`«Сырьё» ${f(rA.raw,1)} т`,`«P₂O₅ ЭФК» ${f(rA.p2o5,2)} т`];
    if(num(d.nv)>0){const eN={id:uid(),t:now+1,...base,unit:amU,type:'nh3',nmode:'t',nv:d.nv};eN.p=snapshot(eN);out.push(eN);parts.push(`«Аммиак» ${f(num(d.nv),2)} т`)}
