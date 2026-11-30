@@ -96,6 +96,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 </style>
 </head>
 <body>
+<div id="upd" style="display:none;background:var(--ink);color:var(--bg);padding:10px 16px;font-size:15px"></div>
 <header><h1>Техно<b>Лог</b></h1><span id="hdr">учёт расхода сырья</span></header>
 <main id="app"></main>
 <nav class="tabs" id="tabs" aria-label="Разделы">
@@ -108,7 +109,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='3.1';
+const APP_VERSION='3.2';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -368,8 +369,10 @@ function viewSettings(){const s=st();
  <p class="note">Выход ДГ при текущих значениях: ${f(pgPerT({...Object.fromEntries(Object.entries(s.pg).map(([k,v])=>[k,num(v)])),cp:26}),3)} т на 1 т сырья (P₂O₅ 26 %).</p>
  </div></details><details class="sec" data-sec="6"${secOpen(6)}><summary>Резервная копия</summary><div class="secb"><div class="bar"><button class="btn ghost sm" id="exp" type="button">Скопировать копию</button><button class="btn ghost sm" id="imp" type="button">Восстановить из копии</button><button class="btn danger sm" id="rst" type="button">Сбросить настройки</button></div>
  <textarea id="bk" rows="3" placeholder="Сюда вставьте текст копии и нажмите «Восстановить»" style="display:none"></textarea></div></details><div class="ok" id="smsg"></div>
- <p class="note">ТехноЛог, версия ${APP_VERSION}. Обновляется автоматически при запуске с интернетом.</p>`;
+ <p class="note">ТехноЛог, версия ${APP_VERSION}. Обновляется автоматически при запуске с интернетом.</p>
+ <button class="btn ghost sm" id="chkUpd" type="button">Проверить обновление</button>`;
  const msg=t=>{$('#smsg').textContent=t};
+ $('#chkUpd').addEventListener('click',()=>checkUpdate(true));
  const setSec=(i,o)=>{S.ui=S.ui||{};S.ui.sec=S.ui.sec||{};S.ui.sec[i]=o;save()};
  document.querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>setSec(d.dataset.sec,d.open)));
  $('#openAll').addEventListener('click',()=>document.querySelectorAll('details.sec').forEach(d=>{d.open=true;setSec(d.dataset.sec,true)}));
@@ -423,6 +426,18 @@ function viewTools(){const t=S.tools||(S.tools=clone(TD));for(const k in TD)t[k]
  document.querySelectorAll('[data-tg]').forEach(el=>el.addEventListener('input',()=>{t[el.dataset.tg][el.dataset.tk]=el.value;save();out()}));
  $('#cg').addEventListener('change',e=>{t.chem.g=e.target.value;t.chem.from=CHEM[t.chem.g][0][0];save();viewTools();document.querySelectorAll('details')[2].open=true});
  $('#cf').addEventListener('change',e=>{t.chem.from=e.target.value;save();out()});out()}
+
+/* ---------- проверка обновлений ---------- */
+const vnum=v=>String(v).split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
+async function doUpdate(){try{const regs=await navigator.serviceWorker?.getRegistrations?.()||[];for(const r of regs)await r.update().catch(()=>{});
+ if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}location.reload()}
+async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+ const b=$('#upd');if(vnum(j.version)>vnum(APP_VERSION)){b.style.display='block';b.innerHTML=`Доступна новая версия ${esc(j.version)}${j.note?' — '+esc(j.note):''}. <button class="btn sm" id="updBtn" type="button" style="background:var(--sul);color:var(--sk);margin-left:6px;min-height:36px">Обновить</button>`;
+  $('#updBtn').addEventListener('click',doUpdate);return 'new'}
+ if(manual){b.style.display='block';b.textContent='У вас последняя версия '+APP_VERSION+'.';setTimeout(()=>b.style.display='none',3000)}return 'same'}
+ catch(e){if(manual){const b=$('#upd');b.style.display='block';b.textContent='Нет связи с сервером — проверьте интернет.';setTimeout(()=>b.style.display='none',3000)}return 'off'}}
+setTimeout(()=>checkUpdate(false),1500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 
 /* ---------- навигация ---------- */
 const V={input:viewInput,log:viewLog,check:viewCheck,tools:viewTools,settings:viewSettings};
