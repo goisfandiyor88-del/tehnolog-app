@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2c200">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>ТехноЛог</title>
+<style>
+/* VOICE: рабочий журнал оператора — коротко, крупно, без лишнего
+   IDEA: бланк ПР-8 Ф6 в кармане: ввёл расход кислоты — остальное заполнено
+   PICTURE: живые итоги расчёта на серно-жёлтом поле сразу под полем ввода
+   COLOUR and TYPE: серно-жёлтый #f2c200, графит, сине-зелёный; системный шрифт (офлайн)
+   LAYOUT: шапка, экран, нижнее меню из 4 вкладок */
+:root{color-scheme:light;--bg:#ffffff;--ink:#151b1a;--mute:#5b6664;--line:#dfe4e2;--field:#f4f6f5;--sul:#f2c200;--sk:#1a1600;--teal:#1d5c57;--warn:#b8361f;--warnbg:#fdf0ec}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121615;--ink:#e9eeec;--mute:#9aa6a3;--line:#2a3230;--field:#1b2120;--teal:#7fc4bc;--warn:#ff8a73;--warnbg:#2a1914}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121615;--ink:#e9eeec;--mute:#9aa6a3;--line:#2a3230;--field:#1b2120;--teal:#7fc4bc;--warn:#ff8a73;--warnbg:#2a1914}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:baseline;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:24px;line-height:1;font-weight:800;letter-spacing:-.01em}
+header h1 b{background:var(--sul);color:var(--sk);padding:0 5px;border-radius:4px}
+header span{color:var(--mute);font-size:13px}
+main{max-width:860px;margin:0 auto;padding:16px}
+h2{font-size:22px;margin:4px 0 12px;line-height:1.15}
+h3{font-size:17px;margin:22px 0 8px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.in{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:10px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;padding:10px 11px;width:100%;min-height:46px}
+select,textarea,.plain{background:var(--field);border:1px solid var(--line);border-radius:10px}
+.in span{padding:0 10px;color:var(--mute);white-space:nowrap;font-size:13px;font-weight:500}
+.big input{font-size:28px;font-weight:700;min-height:62px}
+.seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg{flex-wrap:wrap}.seg button{flex:1 1 auto;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:9px 4px;border-radius:8px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.card{background:var(--sul);color:var(--sk);border-radius:14px;padding:14px 16px;margin:14px 0}
+.card .main{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card .main b{font-size:clamp(34px,10vw,48px);line-height:1;font-variant-numeric:tabular-nums}
+.card .main small{font-size:15px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:rgba(0,0,0,.16);margin-top:12px;border-radius:8px;overflow:hidden}
+.tiles div{background:var(--sul);padding:8px 8px 6px}
+.tiles i{display:block;font-style:normal;font-size:12px;font-weight:600;opacity:.8}
+.tiles b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;min-height:48px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.wide{width:100%}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.btn.sm{min-height:40px;padding:8px 12px;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.note{color:var(--mute);font-size:13px;margin:6px 0}
+.warn{background:var(--warnbg);color:var(--warn);border-left:4px solid var(--warn);padding:9px 12px;border-radius:6px;font-size:14px;margin:10px 0}
+.ok{color:var(--teal);font-weight:600;font-size:14px;min-height:20px;margin:8px 0}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.sum div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sum i{display:block;font-style:normal;font-size:12px;color:var(--mute);font-weight:600}
+.sum b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.day{margin-top:16px}
+.day>header{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:2px solid var(--ink);font-weight:700}
+.day>header span{font-size:13px;color:var(--mute);font-weight:600}
+.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ent .t{font-weight:600}.ent .s{color:var(--mute);font-size:13px;grid-column:1}
+.ent .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.ent .acts{grid-column:1/-1;display:flex;gap:8px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;color:var(--mute);text-align:left;font-weight:600;padding:4px}
+td{padding:3px 2px;vertical-align:middle}
+.cmpc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.cmpc.bad{border-color:var(--warn);border-width:2px}
+.cmpc .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.cmpc .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:8px;font-variant-numeric:tabular-nums}
+.cmpc .g i{display:block;font-style:normal;font-size:12px;color:var(--mute);font-weight:600}.cmpc p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+@media(min-width:700px){.cmpc .g{grid-template-columns:repeat(4,minmax(0,1fr))}}.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input{min-height:40px;padding:6px 8px;font-size:15px;background:var(--field);border:1px solid var(--line);border-radius:8px}
+.x{border:0;background:transparent;color:var(--warn);font-size:22px;width:40px;height:40px;cursor:pointer}
+.scroll{overflow-x:auto}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 1px 9px;text-decoration:none;color:var(--mute);font-size:11.5px;font-weight:600;min-height:58px}
+nav.tabs a svg{width:24px;height:24px}
+nav.tabs a[aria-current]{color:var(--ink)}nav.tabs a[aria-current] svg{color:var(--sk);background:var(--sul);border-radius:8px}
+:focus-visible{outline:3px solid var(--sul);outline-offset:2px}
+.empty{padding:30px 10px;text-align:center;color:var(--mute)}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
+summary{font-weight:700;cursor:pointer;min-height:30px}
+@media(max-width:380px){.row3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.sum{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>Техно<b>Лог</b></h1><span id="hdr">учёт расхода сырья</span></header>
+<main id="app"></main>
+<nav class="tabs" id="tabs" aria-label="Разделы">
+ <a href="#input" data-t="input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Ввод</a>
+ <a href="#log" data-t="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg>Журнал</a>
+ <a href="#check" data-t="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M4 12h7M4 17h5"/><path d="m14 15 2.5 2.5L21 12"/></svg>Сверка</a>
+ <a href="#tools" data-t="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 11h1M14 11h1M9 15h1M14 15h1M9 18h1M14 18h1"/></svg>Расчёты</a>
+ <a href="#settings" data-t="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Настройки</a>
+</nav>
+<script>
+{
+/* ---------- данные ---------- */
+const APP_VERSION='3.0';
+// Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
+const DEF={
+ suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
+ products:[],
+ units:['Цех 1'],shifts:['1','2','3'],
+ kvyh:92,basis:'94',k1conc:94,
+ pg:{cao:47,no:4,os:3,pr:3,kr:95,kv:92,w:25},
+ amm:{grade:'own',name:'Аммофос',n:11,p:46,efkN:'',nat:'',mng:'',nh3:''},
+ ammPresets:{},nh3rho:0.61,efkC:27,tol:3};
+const presets=()=>st().ammPresets||{};
+const KEY='tehnolog.v1';
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.settings)S={settings:clone(DEF),entries:[],draft:{},v:2};
+for(const k in DEF)if(S.settings[k]===undefined)S.settings[k]=clone(DEF[k]);
+if(S.settings.amm.efkN===undefined)S.settings.amm=clone(DEF.amm);
+S.v=3;
+S.draft=S.draft||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}};
+save();
+const st=()=>S.settings;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.').replace(/\s/g,''));return Number.isFinite(x)?x:NaN};
+const f=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const $=s=>document.querySelector(s);
+const opt=(arr,v,lab=x=>x.name,val=x=>x.id)=>arr.map(x=>`<option value="${esc(val(x))}"${val(x)===v?' selected':''}>${esc(lab(x))}</option>`).join('');
+const numIn=(k,v,u,big)=>`<div class="in${big?' big':''}"><input type="number" inputmode="decimal" step="any" data-k="${k}" value="${esc(v??'')}" placeholder="0"><span>${u}</span></div>`;
+const TYPES={acid:'Серная кислота',nh3:'Аммиак',efk:'ЭФК на аммофос',prod:'Аммофос'};
+
+/* ---------- расчёт записей (параметры зафиксированы в записи) ---------- */
+function pgPerT(p){const q1=p.cao*p.kr*172*1000/(56*100*100);
+ const qp=(p.cao*(100-p.kr)/100+p.cp*(100-p.kv)/100+p.no+p.os)/100*1000+p.pr*10;return(q1+qp)/1000}
+function calc(e){const p=e.p,t=e.type||'acid',z={type:t};
+ if(t==='acid'){let phys;
+  if(e.mode==='cnt')phys=(num(e.b)-num(e.a))*p.rho;else if(e.mode==='m3')phys=num(e.v)*p.rho;else phys=num(e.v);
+  const mng=phys*p.c/100,a94=mng/(p.k1conc/100),raw=(p.basis==='mng'?mng:a94)*p.k1;
+  const p2o5=raw*p.cp/100/p.norm*(p.efk?p.kvyh/92:1);
+  const dg=raw*pgPerT({...p.pg,cp:p.cp}),wet=dg*(100+p.pg.w)/100;
+  Object.assign(z,{m3:e.mode==='cnt'?num(e.b)-num(e.a):e.mode==='m3'?num(e.v):phys/p.rho,phys,mng,a94,raw,p2o5,
+   efkRaw:p.efk?raw:0,efkMng:p.efk?mng:0,efkP:p.efk?p2o5:0,dg:p.efk?dg:NaN,wet:p.efk?wet:NaN,ok:Number.isFinite(mng)&&mng>0,main:raw})}
+ else if(t==='nh3'){const nh3=e.nmode==='m3'?num(e.nv)*p.rho:num(e.nv);Object.assign(z,{nh3,ok:nh3>0,main:nh3})}
+ else if(t==='efk'){const pa=e.emode==='phys'?num(e.ev)*num(e.ec)/100:num(e.ev);Object.assign(z,{pa,phys:e.emode==='phys'?num(e.ev):NaN,ok:pa>0,main:pa})}
+ else{const q=num(e.pv),pp=Number.isFinite(num(e.pp))?num(e.pp):p.p0,pn=Number.isFinite(num(e.pn))?num(e.pn):p.n0;
+  const P=q*pp/100;Object.assign(z,{prod:q,pp,pn,pIn:P,nIn:q*pn/100,needP:P*p.efkN,needN:P*p.nh3,needRaw:P*p.nat,needMng:P*p.mng,ok:q>0,main:q})}
+ return z}
+function snapshot(d){const s=st(),t=d.type||'acid';
+ if(t==='nh3')return{rho:num(s.nh3rho)};
+ if(t==='efk')return{};
+ if(t==='prod'){const a=s.amm;return{name:a.name,n0:num(a.n),p0:num(a.p),efkN:num(a.efkN),nat:num(a.nat),mng:num(a.mng),nh3:num(a.nh3)}}
+ const sup=s.suppliers.find(x=>x.id===d.sup)||s.suppliers[0],pr=s.products.find(x=>x.id===d.prod)||s.products[0];
+ return{supName:sup?.name,rho:num(sup?.rho),c:num(sup?.c),prodName:pr?.name,k1:num(pr?.k1),norm:num(pr?.norm),cp:num(pr?.cp),efk:!!pr?.efk,
+  kvyh:num(d.kvyh??s.kvyh),basis:s.basis,k1conc:num(s.k1conc),pg:Object.fromEntries(Object.entries(s.pg).map(([k,v])=>[k,num(v)]))}}
+function totals(list){const T={mng:0,raw:0,p2o5:0,efkRaw:0,efkMng:0,efkP:0,dg:0,nh3:0,pa:0,prod:0,pIn:0,nIn:0,needP:0,needN:0,needRaw:0,needMng:0,nAcid:0,nPa:0,nProd:0};
+ for(const e of list){const r=calc(e);for(const k in T)if(Number.isFinite(r[k]))T[k]+=r[k];
+  if(r.type==='acid'&&r.efkP>0)T.nAcid++;if(r.type==='efk')T.nPa++;if(r.type==='prod')T.nProd++}return T}
+
+/* ---------- экран ввода ---------- */
+function lastEnd(sup,unit){const e=S.entries.filter(x=>(x.type||'acid')==='acid'&&x.sup===sup&&x.unit===unit&&x.mode==='cnt').sort((a,b)=>(a.date+a.shift+a.t).localeCompare(b.date+b.shift+b.t)).pop();return e?e.b:''}
+function viewInput(){const s=st(),d=S.draft;
+ d.type??='acid';d.date??=today();d.shift??=s.shifts[0];d.sup??=s.suppliers[0]?.id;d.prod??=s.products[0]?.id;d.unit??=s.units[0];d.mode??='m3';d.nmode??='t';d.emode??='t100';
+ if(d.type==='acid'&&(!s.suppliers.length||!s.products.length)){$('#app').innerHTML='<div class="empty">Нормы ещё не загружены.<br>Откройте «Настройки» → «Загрузить файл норм»<br>или добавьте продукты вручную.<br><br><a class="btn" href="#settings">Открыть настройки</a></div>';return}
+ const editing=d.editId?S.entries.find(x=>x.id===d.editId):null,t=d.type;
+ const seg=(items,cur,attr)=>`<div class="seg" role="group">${items.map(([k,l])=>`<button type="button" data-${attr}="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
+ let body='';
+ if(t==='acid')body=`<div class="row" style="margin-top:10px"><label>Кислота от<select data-k="sup">${opt(s.suppliers,d.sup)}</select></label>
+  <label>Продукт / сырьё<select data-k="prod">${opt(s.products,d.prod)}</select></label></div>
+  <div style="margin-top:12px">${seg([['m3','м³ за смену'],['cnt','Показания счётчика'],['t','Тонны кислоты']],d.mode,'mode')}</div><div id="qty" style="margin-top:10px"></div>`;
+ if(t==='nh3')body=`<div style="margin-top:12px">${seg([['t','Тонны'],['m3','м³ (× плотность)']],d.nmode,'nmode')}</div>
+  <label style="margin-top:10px">Расход аммиака${numIn('nv',d.nv,d.nmode==='m3'?'м³':'т',1)}</label>
+  ${d.nmode==='m3'?`<p class="note">Плотность жидкого аммиака ${f(num(s.nh3rho),3)} т/м³ — меняется в «Настройках».</p>`:''}`;
+ if(t==='efk')body=`<div style="margin-top:12px">${seg([['t100','т 100 % P₂O₅'],['phys','т кислоты физ. веса']],d.emode,'emode')}</div>
+  <label style="margin-top:10px">ЭФК, поданная на аммофос${numIn('ev',d.ev,'т',1)}</label>
+  ${d.emode==='phys'?`<label style="margin-top:10px">Содержание P₂O₅ в ЭФК${numIn('ec',d.ec??s.efkC,'%')}</label>`:''}`;
+ if(t==='prod')body=`<label style="margin-top:10px">Выпуск: ${esc(s.amm.name)}, физ. вес${numIn('pv',d.pv,'т',1)}</label>
+  <div class="row" style="margin-top:10px"><label>P₂O₅ по анализу${numIn('pp',d.pp??'', '%')}</label><label>N по анализу${numIn('pn',d.pn??'','%')}</label></div>
+  <p class="note">Если анализа нет — оставьте пустым, возьмётся марка ${f(num(s.amm.p),0)}:${f(num(s.amm.n),0)}. Марка меняется в «Настройках».</p>`;
+ $('#app').innerHTML=`<h2>${editing?'Правка записи':'Новая запись'}</h2>
+ ${editing?'':`<div class="seg" role="group" aria-label="Что записываем" style="margin-bottom:12px">${Object.entries(TYPES).map(([k,l])=>`<button type="button" data-type="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div>`}
+ <div class="row"><label>Дата<input class="plain" type="date" data-k="date" value="${esc(d.date)}"></label>
+ <label>Смена<select data-k="shift">${opt(s.shifts,d.shift,x=>x,x=>x)}</select></label></div>
+ <label style="margin-top:10px">Цех / система<select data-k="unit">${opt(s.units,d.unit,x=>x,x=>x)}</select></label>
+ ${body}
+ <div class="card" aria-live="polite" id="res"></div><div id="wrn"></div>
+ <details><summary>Дополнительно</summary>
+  ${t==='acid'?`<label style="margin-top:8px">K вых, % (по графику от pH отмытого фосфогипса)${numIn('kvyh',d.kvyh??s.kvyh,'%')}</label>`:''}
+  <label style="margin-top:8px">Примечание<input class="plain" data-k="note" value="${esc(d.note||'')}" placeholder="например, остановка на 2 ч"></label></details>
+ <button class="btn wide" id="saveE" type="button">${editing?'Сохранить изменения':'Записать в журнал'}</button>
+ ${editing?'<button class="btn ghost wide" id="cancelE" type="button" style="margin-top:8px">Отменить правку</button>':''}
+ <div class="ok" id="msg"></div>`;
+ const qty=()=>{if(t!=='acid')return;if(d.mode==='cnt')d.a??=lastEnd(d.sup,d.unit);
+  $('#qty').innerHTML=d.mode==='cnt'
+  ?`<div class="row"><label>Показание на начало${numIn('a',d.a,'м³')}</label><label>На конец${numIn('b',d.b,'м³',1)}</label></div>
+    <p class="note">Начальное показание подставляется из прошлой записи этой линии.</p>`
+  :`<label>${d.mode==='t'?'Расход кислоты, физ. вес':'Расход по счётчику'}${numIn('v',d.v,d.mode==='t'?'т':'м³',1)}</label>`;bind('#qty')};
+ const tile=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
+ const upd=()=>{const e={...d,p:snapshot(d)},r=calc(e),p=e.p,ok=r.ok;let h='',w=[];
+  if(t==='acid'){h=`<div class="main"><span>Фосфатное сырьё</span><span><b>${ok?f(r.raw,1):'—'}</b> <small>т</small></span></div>
+   <div class="tiles">${tile('Кислота МНГ',ok?f(r.mng,1)+' т':'—')}${tile('Кислота в 94 %',ok?f(r.a94,1)+' т':'—')}${tile('P₂O₅ 100 %',ok?f(r.p2o5,2)+' т':'—')}${tile(p.efk?'Фосфогипс сух. / влаж.':'Фосфогипс',ok&&p.efk?f(r.dg,0)+' / '+f(r.wet,0)+' т':'—')}</div>
+   <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">${esc(p.supName)}: ρ ${f(p.rho,2)}, ${f(p.c,1)} % · K₁ ${f(p.k1,3)} · норма ${f(p.norm,3)}</p>`;
+   if(Number.isFinite(r.m3)&&r.m3<0)w.push('Конечное показание меньше начального.');
+   if(p.basis==='mng')w.push('K₁ сейчас умножается на МНГ. Если K₁ выведен на 94 % кислоту, сырьё занижено ≈ на 6 %. Основа выбирается в «Настройках».')}
+  if(t==='nh3'){const a=st().amm;h=`<div class="main"><span>Аммиак</span><span><b>${ok?f(r.nh3,2):'—'}</b> <small>т</small></span></div>
+   <div class="tiles">${tile('Азот в аммиаке',ok?f(r.nh3*14.007/17.031,2)+' т':'—')}${tile('Хватит на '+esc(a.name)+' по норме',ok?f(r.nh3/num(a.nh3)/(num(a.p)/100),1)+' т':'—')}</div>`}
+  if(t==='efk'){const a=st().amm;h=`<div class="main"><span>ЭФК на аммофос, 100 % P₂O₅</span><span><b>${ok?f(r.pa,2):'—'}</b> <small>т</small></span></div>
+   <div class="tiles">${tile('Хватит на аммофос по норме',ok?f(r.pa/num(a.efkN)/(num(a.p)/100),1)+' т':'—')}${tile('Это фоссырья (натура) по норме',ok?f(r.pa*num(a.nat)/num(a.efkN),1)+' т':'—')}</div>`}
+  if(t==='prod'){h=`<div class="main"><span>${esc(p.name)}</span><span><b>${ok?f(r.prod,1):'—'}</b> <small>т</small></span></div>
+   <div class="tiles">${tile('P₂O₅ в продукте',ok?f(r.pIn,2)+' т':'—')}${tile('N в продукте',ok?f(r.nIn,2)+' т':'—')}${tile('По норме: ЭФК P₂O₅',ok?f(r.needP,2)+' т':'—')}${tile('По норме: аммиак',ok?f(r.needN,2)+' т':'—')}${tile('По норме: фоссырьё',ok?f(r.needRaw,1)+' т':'—')}${tile('По норме: H₂SO₄ МНГ',ok?f(r.needMng,1)+' т':'—')}</div>
+   <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">Нормы на 1 т 100 % P₂O₅: ЭФК ${f(p.efkN,3)} · фоссырьё ${f(p.nat,3)} · МНГ ${f(p.mng,3)} · NH₃ ${f(p.nh3,3)}</p>`}
+  $('#res').innerHTML=h;$('#wrn').innerHTML=w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')};
+ function bind(root){document.querySelectorAll(root+' [data-k]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{
+  d[el.dataset.k]=el.value;if(t==='acid'&&['sup','unit'].includes(el.dataset.k)&&d.mode==='cnt'){d.a=lastEnd(d.sup,d.unit);qty()}save();upd()}))}
+ bind('#app');qty();upd();
+ const sw=(attr,key)=>document.querySelectorAll(`[data-${attr}]`).forEach(b=>b.addEventListener('click',()=>{d[key]=b.dataset[attr];
+  if(key==='type'){const want=d.type==='acid'?s.units.find(u=>/ЭФК/i.test(u)):s.units.find(u=>/аммоф/i.test(u));if(want)d.unit=want}save();viewInput()}));
+ sw('type','type');sw('mode','mode');sw('nmode','nmode');sw('emode','emode');
+ $('#saveE').addEventListener('click',()=>{const keys=['date','shift','unit','type','note','sup','prod','mode','a','b','v','nmode','nv','emode','ev','ec','pv','pp','pn'];
+  const e={id:editing?.id||uid(),t:editing?.t||Date.now(),p:snapshot(d)};keys.forEach(k=>{if(d[k]!==undefined)e[k]=d[k]});if(e.emode==='phys'&&e.ec===undefined)e.ec=st().efkC;
+  const r=calc(e);if(!r.ok){$('#msg').style.color='var(--warn)';$('#msg').textContent='Введите количество больше нуля.';return}
+  if(editing)S.entries[S.entries.findIndex(x=>x.id===editing.id)]=e;else S.entries.push(e);
+  S.draft={type:d.type,date:d.date,shift:d.shift,unit:d.unit,sup:d.sup,prod:d.prod,mode:d.mode,nmode:d.nmode,emode:d.emode,ec:d.ec};
+  if(d.type==='acid'&&d.mode==='cnt')S.draft.a=d.b;save();viewInput();$('#msg').style.color='';
+  $('#msg').textContent=t==='acid'?`Записано: ${f(r.raw,1)} т сырья, ${f(r.mng,1)} т МНГ.`:t==='nh3'?`Записано: аммиак ${f(r.nh3,2)} т.`:t==='efk'?`Записано: ЭФК ${f(r.pa,2)} т P₂O₅.`:`Записано: ${f(r.prod,1)} т аммофоса.`});
+ if(editing)$('#cancelE').addEventListener('click',()=>{S.draft={};save();location.hash='log'})}
+
+/* ---------- журнал ---------- */
+let month=today().slice(0,7),armed=null;
+function entLine(e){const r=calc(e),t=r.type;
+ if(t==='acid')return[`${esc(e.p.supName)} → ${esc(e.p.prodName)}`,f(r.raw,1)+' т сырья',`${e.mode==='t'?f(r.phys,1)+' т':f(r.m3,1)+' м³'} → МНГ ${f(r.mng,1)} т · P₂O₅ ${f(r.p2o5,2)} т${e.p.efk?' · ДГ '+f(r.dg,0)+' т':''}`];
+ if(t==='nh3')return['Аммиак',f(r.nh3,2)+' т',e.nmode==='m3'?`${f(num(e.nv),1)} м³ × ${f(e.p.rho,3)}`:'по приборам учёта'];
+ if(t==='efk')return['ЭФК на аммофос',f(r.pa,2)+' т P₂O₅',e.emode==='phys'?`${f(r.phys,1)} т × ${f(num(e.ec),1)} %`:'в 100 % P₂O₅'];
+ return[esc(e.p.name),f(r.prod,1)+' т',`P₂O₅ ${f(r.pIn,2)} т · N ${f(r.nIn,2)} т · анализ ${f(r.pp,1)}:${f(r.pn,1)}`]}
+function viewLog(){const list=S.entries.filter(e=>e.date.slice(0,7)===month).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift)||b.t-a.t);
+ const T=totals(list),days=[...new Set(list.map(e=>e.date))];
+ $('#app').innerHTML=`<h2>Журнал</h2>
+ <div class="row"><label>Месяц<input class="plain" type="month" id="mon" value="${month}"></label>
+ <label>&nbsp;<button class="btn ghost" id="cp" type="button">Скопировать для Excel</button></label></div>
+ <div class="sum"><div><i>Кислота МНГ</i><b>${f(T.mng,1)} т</b></div><div><i>Фосфатное сырьё</i><b>${f(T.raw,1)} т</b></div>
+ <div><i>P₂O₅ ЭФК (выработка)</i><b>${f(T.p2o5,1)} т</b></div><div><i>Фосфогипс сух.</i><b>${f(T.dg,0)} т</b></div>
+ <div><i>Аммиак</i><b>${f(T.nh3,2)} т</b></div><div><i>ЭФК на аммофос</i><b>${f(T.pa,1)} т</b></div>
+ <div><i>Аммофос</i><b>${f(T.prod,1)} т</b></div><div><i>P₂O₅ в аммофосе</i><b>${f(T.pIn,1)} т</b></div></div>
+ <p class="note">Записей за месяц: ${list.length}. Оперативные данные — не первичный бухгалтерский учёт.</p><div class="ok" id="lmsg"></div>
+ ${list.length?days.map(day=>{const de=list.filter(e=>e.date===day);
+  return`<section class="day"><header>${new Date(day+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'})}<span>${de.length} зап.</span></header>
+  ${de.map(e=>{const [a,b,c]=entLine(e);return`<div class="ent"><div class="t">Смена ${esc(e.shift)} · ${esc(e.unit)} · ${a}</div><div class="v">${b}</div>
+   <div class="s">${c}${e.note?' · '+esc(e.note):''}</div>
+   <div class="acts"><button class="btn ghost sm" data-ed="${e.id}" type="button">Изменить</button><button class="btn danger sm" data-del="${e.id}" type="button">${armed===e.id?'Точно удалить?':'Удалить'}</button></div></div>`}).join('')}</section>`}).join('')
+ :'<div class="empty">За этот месяц записей нет.<br>Добавьте первую на вкладке «Ввод».</div>'}`;
+ $('#mon').addEventListener('change',e=>{month=e.target.value||month;viewLog()});
+ document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{if(armed!==b.dataset.del){armed=b.dataset.del;viewLog();return}
+  S.entries=S.entries.filter(x=>x.id!==armed);armed=null;save();viewLog()}));
+ document.querySelectorAll('[data-ed]').forEach(b=>b.addEventListener('click',()=>{const e=S.entries.find(x=>x.id===b.dataset.ed);
+  S.draft={...e,type:e.type||'acid',editId:e.id,kvyh:e.p.kvyh};delete S.draft.p;delete S.draft.id;delete S.draft.t;save();location.hash='input'}));
+ $('#cp').addEventListener('click',async()=>{const h=['Дата','Смена','Цех','Вид записи','Описание','Кислота физ., т','МНГ, т','Сырьё, т','P2O5 ЭФК, т','ФГ сух., т','Аммиак, т','ЭФК на АФ (P2O5), т','Аммофос, т','P2O5 в АФ, т','Примечание'];
+  const g=(v,d)=>Number.isFinite(v)?f(v,d):'';
+  const rows=[...list].reverse().map(e=>{const r=calc(e);return[e.date,e.shift,e.unit,TYPES[r.type],entLine(e)[0].replace(/&[a-z#0-9]+;/g,''),g(r.phys,3),g(r.mng,3),g(r.raw,3),g(r.p2o5,3),g(r.dg,2),g(r.nh3,3),g(r.pa,3),g(r.prod,3),g(r.pIn,3),e.note||''].join('\t')});
+  const txt=[h.join('\t'),...rows].join('\n');try{await navigator.clipboard.writeText(txt);$('#lmsg').textContent='Скопировано — вставьте в Excel.'}catch(err){$('#lmsg').textContent='Не удалось скопировать в этом браузере.'}})}
+
+/* ---------- сверка: обратный расчёт ---------- */
+let rec={from:today().slice(0,8)+'01',to:today(),ov:{}};
+function viewCheck(){const s=st(),a=s.amm;
+ const list=S.entries.filter(e=>e.date>=rec.from&&e.date<=rec.to),T=totals(list);
+ const J={prod:T.prod,pp:T.prod?T.pIn/T.prod*100:num(a.p),pn:T.prod?T.nIn/T.prod*100:num(a.n),pa:T.nPa?T.pa:T.efkP,nh3:T.nh3,raw:T.efkRaw,mng:T.efkMng};
+ const V=k=>Number.isFinite(num(rec.ov[k]))?num(rec.ov[k]):J[k];
+ const fld=(k,l,u,d,hint)=>`<label>${l}${hint?` <small style="font-weight:400">${hint}</small>`:''}<div class="in"><input type="number" inputmode="decimal" step="any" data-ov="${k}" value="${esc(rec.ov[k]??'')}" placeholder="${Number.isFinite(J[k])?f(J[k],d).replace(/\s/g,''):'0'}"><span>${u}</span></div></label>`;
+ const Q=V('prod'),pp=V('pp'),P=Q*pp/100;
+ const N={pa:num(a.efkN),nh3:num(a.nh3),raw:num(a.nat),mng:num(a.mng)};
+ const rows=[['pa','ЭФК на аммофос, P₂O₅',2],['nh3','Аммиак',2],['raw','Фосфатное сырьё (натура)',1],['mng','Серная кислота, МНГ',1]];
+ const tol=num(s.tol);let big=false;
+ const tr=rows.map(([k,n,d])=>{const fa=V(k),nd=P*N[k],dev=fa-nd,pc=nd?dev/nd*100:NaN,has=Number.isFinite(fa)&&fa>0&&Number.isFinite(nd)&&nd>0;
+  if(has&&Math.abs(pc)>tol)big=true;
+  const verdict=!has?'<span style="color:var(--mute)">нет данных</span>':Math.abs(pc)<=0.5?'в норме':dev>0?'<b style="color:var(--warn)">перерасход</b>':'<b style="color:var(--teal)">экономия</b>';
+  const can=has?fa/N[k]/(pp/100):NaN;
+  const sg=x=>(x>0?'+':x<0?'−':'')+f(Math.abs(x),d);
+  return`<div class="cmpc${has&&Math.abs(pc)>tol?' bad':''}"><div class="h"><b>${n}</b><span>${verdict}</span></div>
+   <div class="g"><div><i>Факт</i>${Number.isFinite(fa)&&fa?f(fa,d):'—'} т</div><div><i>По норме</i>${f(nd,d)} т</div>
+   <div><i>Отклонение</i><b>${has?sg(dev)+' т':'—'}</b></div><div><i>В процентах</i><b>${has?(pc>0?'+':pc<0?'−':'')+f(Math.abs(pc),1)+' %':'—'}</b></div></div>
+   <p>${has?`Этого сырья по норме хватает на <b>${f(can,1)} т</b> аммофоса`:'Нет данных за период'}</p></div>`}).join('');
+ const byP=V('pa')/N.pa/(pp/100);
+ $('#app').innerHTML=`<h2>Сверка: обратный расчёт</h2>
+ <p class="note">По выпуску аммофоса и нормам расхода считается, сколько каждого сырья должно было уйти, и сравнивается с фактом. «+» — перерасход, «−» — экономия. Поля заполнены из журнала; чтобы проверить цифры цеха, впишите их поверх.</p>
+ <div class="row"><label>С<input class="plain" type="date" id="from" value="${rec.from}"></label><label>По<input class="plain" type="date" id="to" value="${rec.to}"></label></div>
+ <div class="bar"><button class="btn ghost sm" type="button" data-per="day">Сегодня</button><button class="btn ghost sm" type="button" data-per="month">Этот месяц</button><button class="btn ghost sm" type="button" data-per="prev">Прошлый месяц</button></div>
+ <h3>Факт за период</h3>
+ <div class="row">${fld('prod','Выпуск аммофоса, физ. вес','т',1)}${fld('pp','P₂O₅ в аммофосе','%',2)}</div>
+ <div class="row" style="margin-top:10px">${fld('pa','ЭФК на аммофос','т P₂O₅',2,!T.nPa&&T.efkP?'(из выработки ЭФК)':'')}${fld('nh3','Аммиак','т',2)}</div>
+ <div class="row" style="margin-top:10px">${fld('raw','Фосфатное сырьё на ЭФК','т',1)}${fld('mng','Серная кислота на ЭФК, МНГ','т',1)}</div>
+ <div class="bar"><button class="btn ghost sm" id="reset" type="button">Вернуть данные журнала</button></div>
+ <div class="card"><div class="main"><span>Выпуск в 100 % P₂O₅</span><span><b>${f(P,1)}</b> <small>т</small></span></div>
+  <p style="margin:8px 0 0">${f(Q,1)} т × ${f(pp,2)} %. По израсходованной ЭФК по норме должно получиться <b>${f(byP,1)} т</b> аммофоса${Number.isFinite(byP)&&byP>0&&Q>0?`, заявлено ${f(Q,1)} т — <b>${Q>=byP?'на '+f(Q-byP,1)+' т больше':'на '+f(byP-Q,1)+' т меньше'}</b>`:''}.</p></div>
+ <h3>По каждому сырью</h3>${tr}
+ ${big?`<div class="warn">Отклонение больше ${f(tol,0)} % (допуск задаётся в «Настройках»). Большая «экономия» обычно означает недоучёт расхода сырья или завышение выпуска; перерасход — потери или недоучёт продукции. Проверьте учёт.</div>`:''}
+ <p class="note">Нормы: ${esc(a.name)}, на 1 т 100 % P₂O₅ — ЭФК ${f(N.pa,3)}, фоссырьё ${f(N.raw,3)}, H₂SO₄ МНГ ${f(N.mng,3)}, NH₃ ${f(N.nh3,3)} Сырьё и кислота сравниваются верно, если вся ЭФК периода пошла на аммофос, без учёта остатков в ёмкостях.</p>`;
+ document.querySelectorAll('[data-ov]').forEach(el=>el.addEventListener('change',()=>{const v=el.value.trim();if(v==='')delete rec.ov[el.dataset.ov];else rec.ov[el.dataset.ov]=v;viewCheck()}));
+ $('#from').addEventListener('change',e=>{rec.from=e.target.value||rec.from;viewCheck()});$('#to').addEventListener('change',e=>{rec.to=e.target.value||rec.to;viewCheck()});
+ $('#reset').addEventListener('click',()=>{rec.ov={};viewCheck()});
+ document.querySelectorAll('[data-per]').forEach(b=>b.addEventListener('click',()=>{const t=today();
+  if(b.dataset.per==='day'){rec.from=rec.to=t}else if(b.dataset.per==='month'){rec.from=t.slice(0,8)+'01';rec.to=t}
+  else{const d=new Date(t.slice(0,8)+'01T00:00');d.setDate(0);const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0');rec.from=`${y}-${m}-01`;rec.to=`${y}-${m}-${String(d.getDate()).padStart(2,'0')}`}
+  viewCheck()}))}
+
+/* ---------- настройки ---------- */
+function viewSettings(){const s=st();
+ $('#app').innerHTML=`<h2>Настройки</h2>
+ <div style="border:2px solid var(--sul);border-radius:12px;padding:12px;margin-bottom:14px"><b>Файл норм предприятия</b>
+ <p class="note" style="margin:4px 0 8px">Нормы и коэффициенты не входят в приложение — их загружают из своего файла один раз. Файл хранится только у вас.</p>
+ <div class="bar" style="margin:0"><label class="btn sm" style="display:inline-flex;color:var(--bg)">Загрузить файл норм<input type="file" id="nfile" accept=".json,application/json,text/plain" style="display:none"></label>
+ <button class="btn ghost sm" id="npaste" type="button">Вставить текстом</button><button class="btn ghost sm" id="nexp" type="button">Скопировать мои нормы</button></div>
+ <textarea id="ntext" rows="3" style="display:none;margin-top:8px" placeholder="Вставьте текст файла норм и нажмите «Вставить текстом» ещё раз"></textarea></div>
+ <p class="note">Задаются один раз. Каждая запись журнала сохраняет параметры на момент ввода — изменение настроек не меняет старые записи.</p>
+ <h3>Серная кислота: поставщики</h3><div class="scroll"><table><thead><tr><th>Название</th><th>ρ, г/см³</th><th>C, %</th><th></th></tr></thead><tbody>
+  ${s.suppliers.map((r,i)=>`<tr><td style="width:46%"><input data-t="suppliers" data-i="${i}" data-c="name" value="${esc(r.name)}"></td>${['rho','c'].map(c=>`<td><input type="number" inputmode="decimal" step="any" data-t="suppliers" data-i="${i}" data-c="${c}" value="${esc(r[c])}"></td>`).join('')}<td><button class="x" type="button" data-rm="suppliers" data-i="${i}" aria-label="Удалить">×</button></td></tr>`).join('')}</tbody></table></div>
+ <button class="btn ghost sm" type="button" data-add="suppliers">+ Добавить</button>
+ <h3>Продукты ЭФК и коэффициенты</h3>
+ ${s.products.map((r,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px">
+  <div style="display:flex;gap:6px;align-items:center"><input class="plain" data-t="products" data-i="${i}" data-c="name" value="${esc(r.name)}" aria-label="Название продукта"><button class="x" type="button" data-rm="products" data-i="${i}" aria-label="Удалить">×</button></div>
+  <div class="row3" style="margin-top:8px">${[['k1','K₁'],['norm','Норма P₂O₅'],['cp','P₂O₅ сырья, %']].map(([c,l])=>`<label>${l}<input class="plain" type="number" inputmode="decimal" step="any" data-t="products" data-i="${i}" data-c="${c}" value="${esc(r[c])}"></label>`).join('')}</div>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--ink)"><input type="checkbox" style="width:22px;min-height:22px" data-t="products" data-i="${i}" data-c="efk"${r.efk?' checked':''}>Производство ЭФК (учитывать K вых и фосфогипс)</label></div>`).join('')}
+ <button class="btn ghost sm" type="button" data-add="products">+ Добавить продукт</button>
+ <h3>Аммофос и аммиак</h3>
+ <label>Марка и сырьё (из файла норм)<select id="ammp">${Object.entries(presets()).map(([k,v])=>`<option value="${k}"${s.amm.grade===k?' selected':''}>${esc(v.name)}</option>`).join('')}<option value="own"${presets()[s.amm.grade]?'':' selected'}>Свои нормы</option></select></label>
+ <div class="row" style="margin-top:10px"><label>P₂O₅ по марке, %<input class="plain" type="number" step="any" data-a="p" value="${esc(s.amm.p)}"></label><label>N по марке, %<input class="plain" type="number" step="any" data-a="n" value="${esc(s.amm.n)}"></label></div>
+ <p class="note">Нормы на 1 т 100 % P₂O₅ в продукте:</p>
+ <div class="row">${[['efkN','ЭФК, P₂O₅'],['nat','Фоссырьё, натура'],['mng','H₂SO₄, МНГ'],['nh3','Аммиак, NH₃']].map(([k,l])=>`<label>${l}<input class="plain" type="number" step="any" data-a="${k}" value="${esc(s.amm[k])}"></label>`).join('')}</div>
+ <div class="row3" style="margin-top:10px"><label>Плотность NH₃, т/м³<input class="plain" type="number" step="any" data-g="nh3rho" value="${esc(s.nh3rho)}"></label>
+ <label>P₂O₅ в ЭФК, %<input class="plain" type="number" step="any" data-g="efkC" value="${esc(s.efkC)}"></label>
+ <label>Допуск сверки, %<input class="plain" type="number" step="any" data-g="tol" value="${esc(s.tol)}"></label></div>
+ <h3>Основа для K₁</h3><select id="basis"><option value="94"${s.basis==='94'?' selected':''}>Кислота в пересчёте на 94 % (как выведен K₁)</option><option value="mng"${s.basis==='mng'?' selected':''}>Моногидрат, МНГ × K₁</option></select>
+ <div class="row" style="margin-top:10px"><label>Концентрация для K₁<div class="in"><input type="number" step="any" data-g="k1conc" value="${esc(s.k1conc)}"><span>%</span></div></label>
+ <label>K вых по умолчанию<div class="in"><input type="number" step="any" data-g="kvyh" value="${esc(s.kvyh)}"><span>%</span></div></label></div>
+ <h3>Цеха и смены</h3><div class="row"><label>Цеха / системы (через запятую)<input class="plain" id="units" value="${esc(s.units.join(', '))}"></label>
+ <label>Смены (через запятую)<input class="plain" id="shifts" value="${esc(s.shifts.join(', '))}"></label></div>
+ <h3>Фосфогипс (методика)</h3><div class="row3">${[['cao','CaO, %'],['no','Н.О., %'],['os','Ост. 0,5 мм, %'],['pr','Прочие, %'],['kr','K разл, %'],['kv','K вых, %'],['w','Влага, %']].map(([k,l])=>`<label>${l}<input class="plain" type="number" step="any" data-pg="${k}" value="${esc(s.pg[k])}"></label>`).join('')}</div>
+ <p class="note">Выход ДГ при текущих значениях: ${f(pgPerT({...Object.fromEntries(Object.entries(s.pg).map(([k,v])=>[k,num(v)])),cp:26}),3)} т на 1 т сырья (P₂O₅ 26 %).</p>
+ <h3>Резервная копия</h3><div class="bar"><button class="btn ghost sm" id="exp" type="button">Скопировать копию</button><button class="btn ghost sm" id="imp" type="button">Восстановить из копии</button><button class="btn danger sm" id="rst" type="button">Сбросить настройки</button></div>
+ <textarea id="bk" rows="3" placeholder="Сюда вставьте текст копии и нажмите «Восстановить»" style="display:none"></textarea><div class="ok" id="smsg"></div>
+ <p class="note">ТехноЛог, версия ${APP_VERSION}. Обновляется автоматически при запуске с интернетом.</p>`;
+ const msg=t=>{$('#smsg').textContent=t};
+ document.querySelectorAll('[data-t]').forEach(el=>el.addEventListener('change',()=>{const r=s[el.dataset.t][el.dataset.i];r[el.dataset.c]=el.type==='checkbox'?el.checked:el.dataset.c==='name'?el.value:num(el.value);save();msg('Сохранено')}));
+ document.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{s[b.dataset.rm].splice(+b.dataset.i,1);save();viewSettings()}));
+ document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.add;
+  s[k].push(k==='suppliers'?{id:uid(),name:'Новый',rho:1.83,c:94}:{id:uid(),name:'Новый продукт',k1:1,norm:1.19,cp:26,efk:false});save();viewSettings()}));
+ document.querySelectorAll('[data-g]').forEach(el=>el.addEventListener('change',()=>{s[el.dataset.g]=num(el.value);save();msg('Сохранено')}));
+ document.querySelectorAll('[data-a]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.a;s.amm[k]=num(el.value);
+  const g=presets()[s.amm.grade];if(g&&['efkN','nat','mng','nh3','n','p'].some(x=>num(g[x])!==num(s.amm[x]))){s.amm.grade='own';s.amm.name='Аммофос (свои нормы)'}save();viewSettings();msg('Сохранено')}));
+ $('#ammp').addEventListener('change',e=>{const g=presets()[e.target.value];if(g){s.amm={grade:e.target.value,...clone(g)};save();viewSettings();msg('Нормы подставлены')}});
+ document.querySelectorAll('[data-pg]').forEach(el=>el.addEventListener('change',()=>{s.pg[el.dataset.pg]=num(el.value);save();viewSettings()}));
+ $('#basis').addEventListener('change',e=>{s.basis=e.target.value;save();msg('Сохранено')});
+ const lst=v=>v.split(',').map(x=>x.trim()).filter(Boolean);
+ $('#units').addEventListener('change',e=>{s.units=lst(e.target.value);if(!s.units.length)s.units=['Цех'];save();msg('Сохранено')});
+ $('#shifts').addEventListener('change',e=>{s.shifts=lst(e.target.value);if(!s.shifts.length)s.shifts=['1'];save();msg('Сохранено')});
+ $('#exp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));msg('Копия скопирована. Сохраните её в заметках или отправьте себе в Telegram.')}catch(e){$('#bk').style.display='block';$('#bk').value=JSON.stringify(S);msg('Скопируйте текст из поля вручную.')}});
+ $('#imp').addEventListener('click',()=>{const t=$('#bk');if(t.style.display!=='block'){t.style.display='block';t.focus();msg('Вставьте копию в поле и нажмите ещё раз.');return}
+  try{const o=JSON.parse(t.value);if(!o.settings||!Array.isArray(o.entries))throw 0;S=o;for(const k in DEF)if(S.settings[k]===undefined)S.settings[k]=clone(DEF[k]);S.draft=S.draft||{};save();msg('Восстановлено: записей '+o.entries.length);viewSettings()}catch(e){msg('Текст не похож на копию ТехноЛога.')}});
+ const loadNorms=txt=>{let o;try{o=JSON.parse(txt)}catch(e){msg('Не удалось прочитать файл: это не файл норм ТехноЛога.');return}
+  if(Array.isArray(o.entries)&&o.settings){S=o;for(const k in DEF)if(S.settings[k]===undefined)S.settings[k]=clone(DEF[k]);S.draft=S.draft||{};save();viewSettings();msg('Восстановлена копия: записей '+o.entries.length);return}
+  const ns=o.kind==='tehnolog-norms'?o.settings:null;if(!ns){msg('В файле нет норм ТехноЛога.');return}
+  for(const k in ns)s[k]=clone(ns[k]);save();viewSettings();$('#smsg').textContent='Нормы загружены: продуктов '+(st().products||[]).length+(o.title?' · '+o.title:'')};
+ $('#nfile').addEventListener('change',e=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>loadNorms(String(rd.result));rd.readAsText(fl)});
+ $('#npaste').addEventListener('click',()=>{const t=$('#ntext');if(t.style.display!=='block'){t.style.display='block';t.focus();msg('Вставьте текст и нажмите ещё раз.');return}loadNorms(t.value)});
+ $('#nexp').addEventListener('click',async()=>{const o={kind:'tehnolog-norms',title:'Мои нормы',settings:clone(s)};const txt=JSON.stringify(o);
+  try{await navigator.clipboard.writeText(txt);msg('Нормы скопированы. Сохраните их у себя (например, в Telegram «Избранное»).')}catch(e){const t=$('#ntext');t.style.display='block';t.value=txt;msg('Скопируйте текст из поля вручную.')}});
+ let rArm=false;$('#rst').addEventListener('click',e=>{if(!rArm){rArm=true;e.target.textContent='Точно сбросить?';return}S.settings=clone(DEF);save();viewSettings();msg('Настройки сброшены, журнал сохранён.')})}
+
+/* ---------- справочные расчёты ---------- */
+const CHEM={P:[['P₂O₅',141.94,2],['H₃PO₄',97.995,1],['P',30.974,1],['Ca₃(PO₄)₂',310.18,2]],K:[['K₂O',94.196,2],['K',39.098,1],['KCl',74.551,1]],
+ N:[['N',14.007,1],['NH₃',17.031,1],['NH₄NO₃',80.043,2],['(NH₄)₂SO₄',132.14,2],['CO(NH₂)₂',60.056,2]],Ca:[['CaO',56.077,1],['Ca',40.078,1],['CaSO₄·2H₂O',172.17,1],['CaCO₃',100.09,1]],S:[['H₂SO₄',98.079,1],['SO₃',80.06,1],['S',32.06,1]]};
+const TD={mix:{c1:54,c2:0,c:40,m:100},k1:{norm:1.19,cp:26,acid:4.08,ca:94},chem:{g:'P',from:'P₂O₅',x:100},conc:{w:40,rho:1.303,M:98.079}};
+function viewTools(){const t=S.tools||(S.tools=clone(TD));for(const k in TD)t[k]??=clone(TD[k]);
+ const inp=(g,k,l,u)=>`<label>${l}<div class="in"><input type="number" inputmode="decimal" step="any" data-tg="${g}" data-tk="${k}" value="${esc(t[g][k])}"><span>${u}</span></div></label>`;
+ $('#app').innerHTML=`<h2>Расчёты</h2>
+ <details open><summary>Смешение и разбавление растворов</summary><div class="row" style="margin-top:8px">${inp('mix','c1','Раствор 1','%')}${inp('mix','c2','Раствор 2 (вода = 0)','%')}${inp('mix','c','Нужно получить','%')}${inp('mix','m','Масса смеси','т')}</div><div class="card" id="o-mix"></div></details>
+ <details><summary>K₁ из расходных норм</summary><div class="row" style="margin-top:8px">${inp('k1','norm','Норма P₂O₅ сырья','т/т')}${inp('k1','cp','P₂O₅ в сырье','%')}${inp('k1','acid','Норма кислоты МНГ','т/т')}${inp('k1','ca','Конц. кислоты для K₁','%')}</div><div class="card" id="o-k1"></div></details>
+ <details><summary>Пересчёт соединений</summary><div class="row" style="margin-top:8px"><label>Группа<select id="cg">${Object.keys(CHEM).map(k=>`<option${t.chem.g===k?' selected':''}>${k}</option>`).join('')}</select></label>
+  <label>Из<select id="cf">${CHEM[t.chem.g].map(i=>`<option${t.chem.from===i[0]?' selected':''}>${i[0]}</option>`).join('')}</select></label></div><div style="margin-top:10px">${inp('chem','x','Количество','т или %')}</div><div class="card" id="o-chem"></div></details>
+ <details><summary>Концентрация: % ↔ г/л ↔ моль/л</summary><div class="row3" style="margin-top:8px">${inp('conc','w','Массовая доля','%')}${inp('conc','rho','Плотность','г/см³')}${inp('conc','M','Молярная масса','г/моль')}</div><div class="card" id="o-conc"></div></details>`;
+ const out=()=>{const g=k=>Object.fromEntries(Object.entries(t[k]).map(([a,b])=>[a,num(b)]));
+  let v=g('mix'),m1=v.m*(v.c-v.c2)/(v.c1-v.c2);
+  $('#o-mix').innerHTML=`<div class="main"><span>Раствора 1</span><span><b>${f(m1,2)}</b> <small>т</small></span></div><p style="margin:6px 0 0">Раствора 2 / воды: <b>${f(v.m-m1,2)} т</b>${v.c>Math.min(v.c1,v.c2)&&v.c<Math.max(v.c1,v.c2)?'':' · проверьте: нужная концентрация вне диапазона'}</p>`;
+  v=g('k1');const raw=v.norm/(v.cp/100),mng=v.acid/raw,a=mng/(v.ca/100);
+  $('#o-k1').innerHTML=`<div class="main"><span>K₁</span><span><b>${f(1/a,3)}</b></span></div><p style="margin:6px 0 0">Сырьё ${f(raw,3)} т/т P₂O₅ · МНГ ${f(mng,3)} т на 1 т сырья · кислоты ${f(v.ca,0)} % ${f(a,3)} т</p>`;
+  const it=CHEM[t.chem.g].find(i=>i[0]===t.chem.from)||CHEM[t.chem.g][0],mol=num(t.chem.x)/(it[1]/it[2]);
+  $('#o-chem').innerHTML=CHEM[t.chem.g].filter(i=>i!==it).map(i=>`<div class="main" style="padding:3px 0"><span>${i[0]}</span><b style="font-size:24px">${f(mol*i[1]/i[2],3)}</b></div>`).join('');
+  v=g('conc');const gl=v.w*v.rho*10;$('#o-conc').innerHTML=`<div class="main"><span>г/л</span><span><b>${f(gl,1)}</b></span></div><p style="margin:6px 0 0">${f(gl/v.M,3)} моль/л · ${f(gl/1000,3)} т вещества в 1 м³</p>`};
+ document.querySelectorAll('[data-tg]').forEach(el=>el.addEventListener('input',()=>{t[el.dataset.tg][el.dataset.tk]=el.value;save();out()}));
+ $('#cg').addEventListener('change',e=>{t.chem.g=e.target.value;t.chem.from=CHEM[t.chem.g][0][0];save();viewTools();document.querySelectorAll('details')[2].open=true});
+ $('#cf').addEventListener('change',e=>{t.chem.from=e.target.value;save();out()});out()}
+
+/* ---------- навигация ---------- */
+const V={input:viewInput,log:viewLog,check:viewCheck,tools:viewTools,settings:viewSettings};
+function route(){const k=V[location.hash.slice(1)]?location.hash.slice(1):'input';
+ document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===k));armed=null;V[k]();try{scrollTo(0,0)}catch(e){}}
+addEventListener('hashchange',route);route();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

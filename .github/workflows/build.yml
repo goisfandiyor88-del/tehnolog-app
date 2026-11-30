@@ -1,0 +1,65 @@
+name: Сборка APK ТехноЛог (оболочка)
+
+on:
+  push:
+    paths: ['.github/workflows/build.yml', 'offline.html', 'icon-*.png']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Оболочка: локальная страница на случай отсутствия сети
+        run: |
+          mkdir -p www
+          cp offline.html www/index.html
+          cp offline.html www/offline.html
+
+      - name: Создать Android-проект (Capacitor)
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "uz.tehnolog.app",
+            "appName": "TehnoLog",
+            "webDir": "www",
+            "server": {
+              "url": "https://goisfandiyor88-del.github.io/tehnolog-app/index.html#input",
+              "errorPath": "offline.html"
+            }
+          }
+          JSON
+          npx cap add android
+          sed -i 's|<string name="app_name">.*</string>|<string name="app_name">ТехноЛог</string>|; s|<string name="title_activity_main">.*</string>|<string name="title_activity_main">ТехноЛог</string>|' android/app/src/main/res/values/strings.xml
+
+      - name: Иконка приложения
+        continue-on-error: true
+        run: |
+          mkdir -p assets
+          cp icon-512.png assets/icon-only.png
+          cp icon-maskable-512.png assets/icon-foreground.png
+          cp icon-512.png assets/icon-background.png
+          npx --yes @capacitor/assets@3 generate --android
+
+      - name: Собрать APK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TehnoLog-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
