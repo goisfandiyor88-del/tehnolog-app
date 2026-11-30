@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Оболочка: локальная страница на случай отсутствия сети
+      - name: "Оболочка — локальная страница на случай отсутствия сети"
         run: |
           mkdir -p www
           cp offline.html www/index.html
