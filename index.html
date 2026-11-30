@@ -109,7 +109,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='3.3.1';
+const APP_VERSION='3.4';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -180,9 +180,8 @@ function viewInput(){const s=st(),d=S.draft;
   <label>Продукт / сырьё<select data-k="prod">${opt(s.products,d.prod)}</select></label></div>
   <div style="margin-top:12px">${seg([['m3','м³ за смену'],['cnt','Показания счётчика'],['t','Тонны кислоты']],d.mode,'mode')}</div><div id="qty" style="margin-top:10px"></div>`;
  if(t==='acid')body=acidBody;
- if(t==='shift')body=`<h3 style="margin:14px 0 0">1. Серная кислота</h3>${acidBody}
-  <h3 style="margin:18px 0 6px">2. Аммиак</h3><label>Расход аммиака за смену${numIn('nv',d.nv,'т',1)}</label>
-  <h3 style="margin:18px 0 6px">3. Выпуск аммофоса <small style="font-weight:400;color:var(--mute)">— если уже известен</small></h3>
+ if(t==='shift')body=`<h3 style="margin:14px 0 0">1. Расход серной кислоты и аммиака</h3>${acidBody}
+  <h3 style="margin:18px 0 6px">2. Выпуск аммофоса <small style="font-weight:400;color:var(--mute)">— если уже известен</small></h3>
   <div class="row"><label>Факт, физ. вес${numIn('pv',d.pv,'т')}</label><label>P₂O₅ по анализу${numIn('pp',d.pp??'','%')}</label></div>
   <p class="note">Аммиак и выпуск запишутся в журнал по цеху «${esc(s.units.find(u=>/аммоф/i.test(u))||d.unit)}». Без анализа берётся марка ${esc(s.amm.name)}.</p>`;
  if(t==='nh3')body=`<div style="margin-top:12px">${seg([['t','Тонны'],['m3','м³ (× плотность)']],d.nmode,'nmode')}</div>
@@ -211,23 +210,28 @@ function viewInput(){const s=st(),d=S.draft;
   $('#qty').innerHTML=d.mode==='cnt'
   ?`<div class="row"><label>Показание на начало${numIn('a',d.a,'м³')}</label><label>На конец${numIn('b',d.b,'м³',1)}</label></div>
     <p class="note">Начальное показание подставляется из прошлой записи этой линии.</p>`
-  :`<label>${d.mode==='t'?'Расход кислоты, физ. вес':'Расход по счётчику'}${numIn('v',d.v,d.mode==='t'?'т':'м³',1)}</label>`;bind('#qty')};
+  :`<label>${d.mode==='t'?'Расход кислоты, физ. вес':'Расход по счётчику'}${numIn('v',d.v,d.mode==='t'?'т':'м³',1)}</label>`;
+  if(t==='shift'){const nh=`<label>Аммиак, расход${numIn('nv',d.nv,'т',1)}</label>`;
+   $('#qty').innerHTML=d.mode==='cnt'?$('#qty').innerHTML+`<div style="margin-top:10px">${nh}</div>`
+    :`<div class="row"><label>Серная кислота${d.mode==='t'?', физ. вес':', по счётчику'}${numIn('v',d.v,d.mode==='t'?'т':'м³',1)}</label>${nh}</div>`}
+  bind('#qty')};
  const tile=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
  const upd=()=>{const e={...d,p:snapshot(d)},r=calc(e),p=e.p,ok=r.ok;let h='',w=[];
-  if(t==='shift'){const a=st().amm,eA={...d,type:'acid'};eA.p=snapshot(eA);const rA=calc(eA),pa=eA.p;
-   const pp=Number.isFinite(num(d.pp))&&num(d.pp)>0?num(d.pp):num(a.p),nh3=num(d.nv),fact=num(d.pv);
-   const byAcid=rA.ok?rA.mng/num(a.mng)/(pp/100):NaN,byN=nh3>0?nh3/num(a.nh3)/(pp/100):NaN;
-   const ok2=Number.isFinite(byAcid)&&byAcid>0;
-   h=`<div class="main"><span>Расчётная выработка аммофоса</span><span><b>${ok2?f(byAcid,1):'—'}</b> <small>т</small></span></div>
-   <div class="tiles">${tile('По кислоте (норма МНГ)',ok2?f(byAcid,1)+' т':'—')}${tile('По аммиаку (норма NH₃)',Number.isFinite(byN)?f(byN,1)+' т':'—')}
-   ${tile('Выработка P₂O₅ ЭФК',rA.ok?f(rA.p2o5,2)+' т':'—')}${tile('Фосфатное сырьё',rA.ok?f(rA.raw,1)+' т':'—')}
-   ${tile('Кислота МНГ / физ.',rA.ok?f(rA.mng,1)+' / '+f(rA.phys,1)+' т':'—')}${tile('Факт выпуска',fact>0?f(fact,1)+' т':'не введён')}</div>
-   <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">${esc(a.name)}: на 1 т 100 % P₂O₅ — МНГ ${f(num(a.mng),3)}, NH₃ ${f(num(a.nh3),3)}; P₂O₅ в продукте ${f(pp,1)} %</p>`;
+  if(t==='shift'){const a=st().amm,eA={...d,type:'acid'};eA.p=snapshot(eA);const rA=calc(eA);
+   const pp=Number.isFinite(num(d.pp))&&num(d.pp)>0?num(d.pp):num(a.p),nh3=num(d.nv),fact=num(d.pv),okA=rA.ok,okN=nh3>0;
+   const pN=okN?nh3/num(a.nh3):NaN,amN=pN/(pp/100),needEfk=pN*num(a.efkN),amA=okA?rA.p2o5/num(a.efkN)/(pp/100):NaN;
+   h=`<div class="main"><span>P₂O₅ из кислоты (ЭФК)</span><span><b>${okA?f(rA.p2o5,2):'—'}</b> <small>т</small></span></div>
+   <div class="tiles">${tile('Фосфатное сырьё',okA?f(rA.raw,1)+' т':'—')}${tile('Кислота МНГ',okA?f(rA.mng,1)+' т':'—')}
+   ${tile('Кислота в 94 %',okA?f(rA.a94,1)+' т':'—')}${tile('Из этой ЭФК аммофоса',okA?f(amA,1)+' т':'—')}
+   ${tile('Аммофос по аммиаку',okN?f(amN,1)+' т':'—')}${tile('P₂O₅ в нём (по аммиаку)',okN?f(pN,2)+' т':'—')}</div>
+   <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">Кислота: ${esc(eA.p.supName)} ρ ${f(eA.p.rho,2)}, ${f(eA.p.c,1)} %, K₁ ${f(eA.p.k1,3)}, норма ${f(eA.p.norm,3)}, K вых ${f(eA.p.kvyh,0)} %. Аммиак: ${esc(a.name)}, ${f(num(a.nh3),3)} т NH₃ на 1 т P₂O₅, ЭФК ${f(num(a.efkN),3)}.</p>`;
+   if(okA&&okN){const dv=rA.p2o5-needEfk,pc=dv/needEfk*100;
+    h+=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,.18)"><b>Сходимость кислоты и аммиака</b><br>Под аммиак нужно ЭФК ${f(needEfk,2)} т P₂O₅, из кислоты получено ${f(rA.p2o5,2)} т: <b>${dv>=0?'+':'−'}${f(Math.abs(dv),2)} т (${pc>=0?'+':'−'}${f(Math.abs(pc),1)} %)</b>${Math.abs(pc)<=num(st().tol)?' — в пределах допуска.':pc>0?' — P₂O₅ из кислоты больше, чем связано аммиаком.':' — аммиака больше, чем P₂O₅ из кислоты.'}</div>`;
+    if(Math.abs(pc)>num(st().tol))w.push(`P₂O₅ из кислоты и по аммиаку расходятся на ${f(Math.abs(pc),1)} % — больше допуска ${f(num(st().tol),0)} %. Проверьте расход кислоты и аммиака за смену.`)}
    if(Number.isFinite(rA.m3)&&rA.m3<0)w.push('Конечное показание счётчика меньше начального.');
-   if(ok2&&Number.isFinite(byN)){const dn=(byN-byAcid)/byAcid*100;if(Math.abs(dn)>num(st().tol))w.push(`Аммиак и кислота не сходятся: по аммиаку ${f(byN,1)} т, по кислоте ${f(byAcid,1)} т (${dn>0?'+':''}${f(dn,1)} %). Аммиака ${dn>0?'больше':'меньше'}, чем нужно по норме на эту кислоту.`)}
-   if(ok2&&fact>0){const df=(fact-byAcid)/byAcid*100;if(Math.abs(df)>num(st().tol))w.push(`Факт выпуска ${f(fact,1)} т ${df>0?'больше':'меньше'} расчётного по кислоте на ${f(Math.abs(fact-byAcid),1)} т (${df>0?'+':''}${f(df,1)} %). ${df>0?'Возможен недоучёт расхода сырья или завышение выпуска.':'Возможны потери или недоучёт продукции.'}`)}}
+   if(okN&&fact>0){const df=(fact-amN)/amN*100;if(Math.abs(df)>num(st().tol))w.push(`Факт выпуска ${f(fact,1)} т ${df>0?'больше':'меньше'} расчётного по аммиаку (${f(amN,1)} т) на ${f(Math.abs(df),1)} %.`)}}
   if(t==='acid'){h=`<div class="main"><span>Фосфатное сырьё</span><span><b>${ok?f(r.raw,1):'—'}</b> <small>т</small></span></div>
-   <div class="tiles">${tile('Кислота МНГ',ok?f(r.mng,1)+' т':'—')}${tile('Кислота в 94 %',ok?f(r.a94,1)+' т':'—')}${tile('P₂O₅ 100 %',ok?f(r.p2o5,2)+' т':'—')}${tile(p.efk?'Фосфогипс сух. / влаж.':'Фосфогипс',ok&&p.efk?f(r.dg,0)+' / '+f(r.wet,0)+' т':'—')}</div>
+   <div class="tiles">${tile('Кислота МНГ',ok?f(r.mng,1)+' т':'—')}${tile('Кислота в 94 %',ok?f(r.a94,1)+' т':'—')}${tile('P₂O₅ из кислоты',ok?f(r.p2o5,2)+' т':'—')}${tile('Из этой ЭФК аммофоса',ok&&p.efk?f(r.p2o5/num(st().amm.efkN)/(num(st().amm.p)/100),1)+' т':'—')}</div>
    <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">${esc(p.supName)}: ρ ${f(p.rho,2)}, ${f(p.c,1)} % · K₁ ${f(p.k1,3)} · норма ${f(p.norm,3)}</p>`;
    if(Number.isFinite(r.m3)&&r.m3<0)w.push('Конечное показание меньше начального.');
    if(p.basis==='mng')w.push('K₁ сейчас умножается на МНГ. Если K₁ выведен на 94 % кислоту, сырьё занижено ≈ на 6 %. Основа выбирается в «Настройках».')}
