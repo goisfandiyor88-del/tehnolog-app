@@ -126,6 +126,21 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 .skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .skin{border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--bg);cursor:pointer;font:inherit;font-size:13px;color:var(--ink);display:grid;gap:5px;min-height:44px}
 .skin[aria-pressed=true]{border-color:var(--acc,var(--ink));font-weight:700}.skin i{display:block;height:34px;border-radius:8px}
+
+/* ---- компьютер: боковое меню ---- */
+@media(min-width:900px){
+ body{padding-bottom:0;padding-left:210px}
+ nav.tabs{top:0;bottom:0;right:auto;width:210px;display:flex;flex-direction:column;gap:4px;padding:calc(76px + env(safe-area-inset-top)) 10px 16px;border-top:0;border-right:1px solid var(--line);box-shadow:none}
+ nav.tabs a{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:10px 12px;min-height:48px;border-radius:10px}
+ nav.tabs a[aria-current]{background:var(--field)}
+ header{position:fixed;top:0;left:0;right:0;z-index:6;height:64px;align-items:center}
+ main{max-width:1100px;padding:84px 28px 28px}
+ .savebar{bottom:0}
+ .inwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:24px;align-items:start}
+ .inres{position:sticky;top:84px}.inres .card{margin-top:0}
+ .inres .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #upd{position:fixed;top:64px;left:210px;right:0;z-index:6}
+}
 </style>
 </head>
 <body>
@@ -142,7 +157,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='4.1';
+const APP_VERSION='4.2';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -230,11 +245,11 @@ function viewInput(){const s=st(),d=S.draft;
  $('#app').innerHTML=`<h2>${editing?'Правка записи':'Новая запись'}</h2>
  ${editing?`<div class="warn" style="color:var(--ink)">Вы исправляете запись от ${esc(new Date(editing.date+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'}))}, смена ${esc(editing.shift)}. Чтобы ввести новую — нажмите «Отменить правку».</div>`:''}
  ${editing?'':`<div class="seg" role="group" aria-label="Что записываем" style="margin-bottom:12px">${Object.entries(TYPES).map(([k,l])=>`<button type="button" data-type="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div>`}
- <div class="row"><label>Дата<input class="plain" type="date" data-k="date" value="${esc(d.date)}"></label>
+ <div class="inwrap"><div class="inform"><div class="row"><label>Дата<input class="plain" type="date" data-k="date" value="${esc(d.date)}"></label>
  <label>Смена<select data-k="shift">${opt(s.shifts,d.shift,x=>x,x=>x)}</select></label></div>
  <label style="margin-top:10px">Цех / система<select data-k="unit">${opt(s.units,d.unit,x=>x,x=>x)}</select></label>
  ${body}
- <div class="card" aria-live="polite" id="res"></div><div id="wrn"></div>
+ </div><div class="inres"><div class="card" aria-live="polite" id="res"></div><div id="wrn"></div></div></div>
  <details><summary>Дополнительно</summary>
   ${t==='acid'||t==='shift'?`<label style="margin-top:8px">K вых, % (по графику от pH отмытого фосфогипса)${numIn('kvyh',d.kvyh??s.kvyh,'%')}</label>`:''}
   <label style="margin-top:8px">Примечание<input class="plain" data-k="note" value="${esc(d.note||'')}" placeholder="например, остановка на 2 ч"></label></details>
