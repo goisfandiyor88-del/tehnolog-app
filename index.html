@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <title>ТехноЛог</title>
+<script>try{var _s=JSON.parse(localStorage.getItem('tehnolog.v1')||'{}');document.documentElement.dataset.skin=(_s.ui&&_s.ui.skin)||'chem'}catch(e){document.documentElement.dataset.skin='chem'}</script>
 <style>
 /* VOICE: рабочий журнал оператора — коротко, крупно, без лишнего
    IDEA: бланк ПР-8 Ф6 в кармане: ввёл расход кислоты — остальное заполнено
@@ -16,14 +17,14 @@
    COLOUR and TYPE: серно-жёлтый #f2c200, графит, сине-зелёный; системный шрифт (офлайн)
    LAYOUT: шапка, экран, нижнее меню из 4 вкладок */
 :root{color-scheme:light;--bg:#ffffff;--ink:#151b1a;--mute:#5b6664;--line:#dfe4e2;--field:#f4f6f5;--sul:#f2c200;--sk:#1a1600;--teal:#1d5c57;--warn:#b8361f;--warnbg:#fdf0ec}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121615;--ink:#e9eeec;--mute:#9aa6a3;--line:#2a3230;--field:#1b2120;--teal:#7fc4bc;--warn:#ff8a73;--warnbg:#2a1914}}
+@media(prefers-color-scheme:dark){:root[data-skin=classic]:not([data-theme=light]){color-scheme:dark;--bg:#121615;--ink:#e9eeec;--mute:#9aa6a3;--line:#2a3230;--field:#1b2120;--teal:#7fc4bc;--warn:#ff8a73;--warnbg:#2a1914}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#121615;--ink:#e9eeec;--mute:#9aa6a3;--line:#2a3230;--field:#1b2120;--teal:#7fc4bc;--warn:#ff8a73;--warnbg:#2a1914}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:baseline;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line)}
+body{margin:0;background:var(--page,var(--bg));background-attachment:fixed;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:baseline;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid var(--line);background:var(--hdr,transparent);color:var(--hdrInk,inherit)}
 header h1{margin:0;font-size:24px;line-height:1;font-weight:800;letter-spacing:-.01em}
 header h1 b{background:var(--sul);color:var(--sk);padding:0 5px;border-radius:4px}
-header span{color:var(--mute);font-size:13px}
+header span{color:var(--hdrMute,var(--mute));font-size:13px}
 main{max-width:860px;margin:0 auto;padding:16px}
 h2{font-size:22px;margin:4px 0 12px;line-height:1.15}
 h3{font-size:17px;margin:22px 0 8px}
@@ -37,7 +38,7 @@ select,textarea,.plain{background:var(--field);border:1px solid var(--line);bord
 .big input{font-size:28px;font-weight:700;min-height:62px}
 .seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
 .seg{flex-wrap:wrap}.seg button{flex:1 1 auto;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:9px 4px;border-radius:8px;min-height:40px;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc,var(--ink));color:var(--accInk,var(--bg));font-weight:600}
 .card{background:var(--sul);color:var(--sk);border-radius:14px;padding:14px 16px;margin:14px 0}
 .card .main{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .card .main b{font-size:clamp(34px,10vw,48px);line-height:1;font-variant-numeric:tabular-nums}
@@ -104,6 +105,27 @@ details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin
 summary{font-weight:700;cursor:pointer;min-height:30px}
 @media(max-width:380px){.row3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.sum{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ---- темы оформления ---- */
+:root[data-skin=chem]{--page:linear-gradient(180deg,#dcebe7 0,#eef4f2 260px,#eef4f2 100%);--bg:#ffffff;--field:#f2f7f5;--line:#d3e1dd;--ink:#13201e;--mute:#566a66;--teal:#12625a;
+ --hdr:linear-gradient(135deg,#0b3f3c 0%,#14665e 60%,#1b7a6f 100%);--hdrInk:#ffffff;--hdrMute:#b9e0d8;--acc:#13605a;--accInk:#ffffff}
+:root[data-skin=sulfur]{--page:linear-gradient(180deg,#fbefc2 0,#fbf7ea 240px,#fbf7ea 100%);--bg:#ffffff;--field:#faf6e8;--line:#ece2c2;--ink:#1d1a10;--mute:#6b6146;
+ --hdr:linear-gradient(135deg,#f2c200 0%,#f7d54a 100%);--hdrInk:#1a1600;--hdrMute:#5e4f00;--acc:#2a2410;--accInk:#ffe27a}
+:root[data-skin=night]{color-scheme:dark;--page:linear-gradient(180deg,#0f2523 0,#0c1413 300px,#0c1413 100%);--bg:#151f1e;--field:#1c2928;--line:#2a3b39;--ink:#e6eeec;--mute:#9aaba7;--teal:#7fd0c4;--warn:#ff8a73;--warnbg:#2c1a15;
+ --hdr:linear-gradient(135deg,#0a2a28,#124542);--hdrInk:#e8f3f1;--hdrMute:#8fc4bb;--acc:#f2c200;--accInk:#1a1600}
+:root:not([data-skin=classic]) header{border-bottom:0;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+:root:not([data-skin=classic]) :is(.rcard,.cmpc,details,.jt,.day,.sum>div,.empty,.ent){background:var(--bg)}
+:root:not([data-skin=classic]) .day{border-radius:12px;padding:4px 12px 2px;margin-top:12px}
+:root:not([data-skin=classic]) :is(.rcard,.cmpc,details.sec,.sum>div){box-shadow:0 1px 3px rgba(0,0,0,.06)}
+:root:not([data-skin=classic]) .btn:not(.ghost):not(.danger){background:var(--acc);color:var(--accInk)}
+:root:not([data-skin=classic]) .chip[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+:root:not([data-skin=classic]) nav.tabs{box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+:root:not([data-skin=classic]) .savebar{background:var(--pageSolid);box-shadow:0 -10px 14px -8px var(--pageSolid);border-radius:12px 12px 0 0}
+:root[data-skin=chem]{--pageSolid:#eef4f2}:root[data-skin=sulfur]{--pageSolid:#fbf7ea}:root[data-skin=night]{--pageSolid:#0c1413}
+:root[data-skin=sulfur] header h1 b{background:#1a1600;color:#f2c200}
+.skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.skin{border:2px solid var(--line);border-radius:12px;padding:6px;background:var(--bg);cursor:pointer;font:inherit;font-size:13px;color:var(--ink);display:grid;gap:5px;min-height:44px}
+.skin[aria-pressed=true]{border-color:var(--acc,var(--ink));font-weight:700}.skin i{display:block;height:34px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -120,7 +142,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='4.0';
+const APP_VERSION='4.1';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -377,6 +399,9 @@ function viewCheck(){const s=st(),a=s.amm;
   viewCheck()}))}
 
 /* ---------- настройки ---------- */
+const SKIN_COLOR={chem:'#0f524d',sulfur:'#f2c200',night:'#0a2a28',classic:'#ffffff'};
+const curSkin=()=>(S.ui&&S.ui.skin)||'chem';
+function setSkin(k){S.ui=S.ui||{};S.ui.skin=k;save();document.documentElement.dataset.skin=k;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=SKIN_COLOR[k]||'#f2c200'}
 const secOpen=i=>(S.ui&&S.ui.sec&&S.ui.sec[i])?' open':'';
 function viewSettings(){const s=st();
  $('#app').innerHTML=`<h2>Настройки</h2>
@@ -385,6 +410,7 @@ function viewSettings(){const s=st();
  <div class="bar" style="margin:0"><label class="btn sm" style="display:inline-flex;color:var(--bg)">Загрузить файл норм / справочника<input type="file" id="nfile" accept=".json,application/json,text/plain" style="display:none"></label>
  <button class="btn ghost sm" id="npaste" type="button">Вставить текстом</button><button class="btn ghost sm" id="nexp" type="button">Скопировать мои нормы</button></div>
  <textarea id="ntext" rows="3" style="display:none;margin-top:8px" placeholder="Вставьте текст файла норм и нажмите «Вставить текстом» ещё раз"></textarea></div>
+ <div style="margin-bottom:14px"><b>Оформление</b><div class="skins" style="margin-top:8px">${[['chem','Химзавод','linear-gradient(135deg,#0b3f3c,#1b7a6f)'],['sulfur','Сера','linear-gradient(135deg,#f2c200,#f7d54a)'],['night','Ночная смена','linear-gradient(135deg,#0a2a28,#124542)'],['classic','Классика','linear-gradient(135deg,#ffffff,#e8ecea)']].map(([k,l,g])=>`<button type="button" class="skin" data-skin="${k}" aria-pressed="${curSkin()===k}"><i style="background:${g}"></i>${l}</button>`).join('')}</div></div>
  <p class="note">Задаются один раз. Каждая запись журнала сохраняет параметры на момент ввода — изменение настроек не меняет старые записи.</p>
  <div class="bar"><button class="btn ghost sm" id="openAll" type="button">Развернуть все</button><button class="btn ghost sm" id="closeAll" type="button">Свернуть все</button></div>
  <details class="sec" data-sec="0"${secOpen(0)}><summary>Серная кислота: поставщики</summary><div class="secb"><div class="scroll"><table><thead><tr><th>Название</th><th>ρ, г/см³</th><th>C, %</th><th></th></tr></thead><tbody>
@@ -417,6 +443,7 @@ function viewSettings(){const s=st();
  <button class="btn ghost sm" id="chkUpd" type="button">Проверить обновление</button>`;
  const msg=t=>{$('#smsg').textContent=t};
  $('#chkUpd').addEventListener('click',()=>checkUpdate(true));
+ document.querySelectorAll('.skin').forEach(b=>b.addEventListener('click',()=>{setSkin(b.dataset.skin);viewSettings()}));
  const setSec=(i,o)=>{S.ui=S.ui||{};S.ui.sec=S.ui.sec||{};S.ui.sec[i]=o;save()};
  document.querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>setSec(d.dataset.sec,d.open)));
  $('#openAll').addEventListener('click',()=>document.querySelectorAll('details.sec').forEach(d=>{d.open=true;setSec(d.dataset.sec,true)}));
@@ -574,7 +601,7 @@ let lastView=null;
 function route(){const k=V[location.hash.slice(1)]?location.hash.slice(1):'input';
  if(lastView==='input'&&k!=='input'&&S.draft&&S.draft.editId){S.draft={};save()}lastView=k;
  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.t===k));armed=null;V[k]();try{scrollTo(0,0)}catch(e){}}
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);setSkin(curSkin());route();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
