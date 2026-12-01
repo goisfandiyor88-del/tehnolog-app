@@ -16,6 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: "Вшить приложение в установщик"
+        shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp index.html manifest.json version.json icon-192.png icon-512.png icon-maskable-512.png desktop/app/
       - name: "Собрать установщик"
         working-directory: desktop
         run: |
@@ -27,7 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete pc --yes --cleanup-tag || true
-          gh release create pc "desktop/dist/TehnoLog-Setup.exe" --title "ТехноЛог для Windows" --latest=false --notes "Установщик ТехноЛога для компьютера с Windows 10/11. Ставится в профиль пользователя, права администратора не нужны. Обновляется сам при запуске с интернетом."
+          gh release create pc "desktop/dist/TehnoLog-Setup.exe" --title "ТехноЛог для Windows" --latest=false --notes "Установщик ТехноЛога для компьютера с Windows 10/11. Ставится в профиль пользователя, права администратора не нужны. Работает без интернета с первого запуска; при наличии интернета обновляется сам."
       - uses: actions/upload-artifact@v4
         with:
           name: TehnoLog-Setup

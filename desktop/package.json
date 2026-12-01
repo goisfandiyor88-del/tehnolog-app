@@ -1,7 +1,7 @@
 {
   "name": "tehnolog",
   "productName": "ТехноЛог",
-  "version": "4.2.0",
+  "version": "4.3.1",
   "description": "ТехноЛог — учёт расхода сырья и справочник по регламентам",
   "author": "ТехноЛог",
   "main": "main.js",
@@ -12,8 +12,18 @@
   "build": {
     "appId": "uz.tehnolog.desktop",
     "productName": "ТехноЛог",
-    "files": ["main.js", "offline.html", "icon.png"],
-    "win": { "target": ["nsis"], "icon": "icon.png" },
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.png",
+      "app/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "icon.png"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
