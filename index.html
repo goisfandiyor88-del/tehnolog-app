@@ -90,6 +90,13 @@ details.sec>.secb{padding:0 14px 14px}details.sec[open]>summary{border-bottom:1p
 .jt{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.jt table{min-width:640px;font-size:14px}.jt th{background:var(--field);padding:8px 6px;vertical-align:bottom;line-height:1.2}
 .jt th small{font-weight:400}.jt td{padding:9px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.jt tbody tr{cursor:pointer}.jt tbody tr:active{background:var(--field)}
 .jt .fc{position:sticky;left:0;background:var(--bg);white-space:nowrap;font-weight:600;z-index:1}.jt th.fc{background:var(--field)}.jt tfoot td{font-weight:800;border-top:2px solid var(--ink)}.nil{color:var(--line)}
+.cmpbox{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:-4px 0 12px;font-size:14px}
+.cmph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.cmph span{font-size:12px;color:var(--mute)}
+.cmpr{border-top:1px solid var(--line);padding:7px 0 6px 10px;border-left:4px solid var(--line);margin-left:-4px}.cmpr.good{border-left-color:var(--teal)}.cmpr.bad{border-left-color:var(--warn);background:var(--warnbg)}
+.cmpr .cn{font-size:12.5px;color:var(--mute)}.cmpr .cv{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-variant-numeric:tabular-nums}
+.cmpr .cv>span{font-weight:600}.cmpr .vs{color:var(--mute);font-weight:400!important;font-size:12px}.cmpr .cv b{margin-left:auto;white-space:nowrap}
+.cmpr em{font-style:normal;font-size:12px;font-weight:700;width:100%;text-align:right}.cmpr.good em{color:var(--teal)}.cmpr.bad em,.cmpr.bad .cv b{color:var(--warn)}
+.cmpn{margin:6px 0 0;font-size:13px;color:var(--mute)}
 mark{background:var(--sul);color:var(--sk);border-radius:3px;padding:0 1px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-size:14px;min-height:40px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -137,7 +144,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
  main{max-width:1100px;padding:84px 28px 28px}
  .savebar{bottom:0}
  .inwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:24px;align-items:start}
- .inres{position:sticky;top:84px}.inres .card{margin-top:0}
+ .inres{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;padding-bottom:70px}.inres .card{margin-top:0}
  .inres .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
  #upd{position:fixed;top:64px;left:210px;right:0;z-index:6}
 }
@@ -157,7 +164,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='4.3';
+const APP_VERSION='4.4';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -251,7 +258,7 @@ function viewInput(){const s=st(),d=S.draft;
  <label>Смена<select data-k="shift">${opt(s.shifts,d.shift,x=>x,x=>x)}</select></label></div>
  <label style="margin-top:10px">Цех / система<select data-k="unit">${opt(s.units,d.unit,x=>x,x=>x)}</select></label>
  ${body}
- </div><div class="inres"><div class="card" aria-live="polite" id="res"></div><div id="wrn"></div></div></div>
+ </div><div class="inres"><div class="card" aria-live="polite" id="res"></div><div id="cmp"></div><div id="wrn"></div></div></div>
  <details><summary>Дополнительно</summary>
   ${t==='acid'||t==='shift'?`<label style="margin-top:8px">K вых, % (по графику от pH отмытого фосфогипса)${numIn('kvyh',d.kvyh??s.kvyh,'%')}</label>`:''}
   <label style="margin-top:8px">Примечание<input class="plain" data-k="note" value="${esc(d.note||'')}" placeholder="например, остановка на 2 ч"></label></details>
@@ -267,7 +274,7 @@ function viewInput(){const s=st(),d=S.draft;
     :`<div class="row"><label>Серная кислота, т${numIn('v',d.v,'т',1)}</label><label>Аммиак, т${numIn('nv',d.nv,'т',1)}</label></div>`}
   bind('#qty')};
  const tile=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
- const upd=()=>{const e={...d,p:snapshot(d)},r=calc(e),p=e.p,ok=r.ok;let h='',w=[];
+ const upd=()=>{const e={...d,p:snapshot(d)},r=calc(e),p=e.p,ok=r.ok;let h='',w=[],cmpHtml='';
   if(t==='shift'){const a=st().amm,eA={...d,type:'acid'};eA.p=snapshot(eA);const rA=calc(eA);
    const pp=Number.isFinite(num(d.pp))&&num(d.pp)>0?num(d.pp):num(a.p),nh3=num(d.nv),fact=num(d.pv),okA=rA.ok,okN=nh3>0;
    const pN=okN?nh3/num(a.nh3):NaN,amN=pN/(pp/100),needEfk=pN*num(a.efkN),amA=okA?rA.p2o5/num(a.efkN)/(pp/100):NaN;
@@ -276,11 +283,20 @@ function viewInput(){const s=st(),d=S.draft;
    ${tile('Фосфатное сырьё',okA?f(rA.raw,1)+' т':'—')}${tile('Из этой ЭФК аммофоса',okA?f(amA,1)+' т':'—')}
    ${tile('Аммофос по аммиаку',okN?f(amN,1)+' т':'—')}${tile('P₂O₅ в нём (по аммиаку)',okN?f(pN,2)+' т':'—')}</div>
    <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">Кислота: ${esc(eA.p.supName)} ρ ${f(eA.p.rho,2)}, ${f(eA.p.c,1)} %, K₁ ${f(eA.p.k1,3)}, норма ${f(eA.p.norm,3)}, K вых ${f(eA.p.kvyh,0)} %. Аммиак: ${esc(a.name)}, ${f(num(a.nh3),3)} т NH₃ на 1 т P₂O₅, ЭФК ${f(num(a.efkN),3)}.</p>`;
-   if(okA&&okN){const dv=rA.p2o5-needEfk,pc=dv/needEfk*100;
-    h+=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(0,0,0,.18)"><b>Сходимость кислоты и аммиака</b><br>Под аммиак нужно ЭФК ${f(needEfk,2)} т P₂O₅, из кислоты получено ${f(rA.p2o5,2)} т: <b>${dv>=0?'+':'−'}${f(Math.abs(dv),2)} т (${pc>=0?'+':'−'}${f(Math.abs(pc),1)} %)</b>${Math.abs(pc)<=num(st().tol)?' — в пределах допуска.':pc>0?' — P₂O₅ из кислоты больше, чем связано аммиаком.':' — аммиака больше, чем P₂O₅ из кислоты.'}</div>`;
-    if(Math.abs(pc)>num(st().tol))w.push(`P₂O₅ из кислоты и по аммиаку расходятся на ${f(Math.abs(pc),1)} % — больше допуска ${f(num(st().tol),0)} %. Проверьте расход кислоты и аммиака за смену.`)}
    if(Number.isFinite(rA.m3)&&rA.m3<0)w.push('Конечное показание счётчика меньше начального.');
-   if(okN&&fact>0){const df=(fact-amN)/amN*100;if(Math.abs(df)>num(st().tol))w.push(`Факт выпуска ${f(fact,1)} т ${df>0?'больше':'меньше'} расчётного по аммиаку (${f(amN,1)} т) на ${f(Math.abs(df),1)} %.`)}}
+   // сопоставление: что с чем сходится
+   const tol=num(st().tol),rows=[];
+   const row=(name,lA,vA,lB,vB,d)=>{const ok2=Number.isFinite(vA)&&vA>0&&Number.isFinite(vB)&&vB>0;const dv=vA-vB,pc=ok2?dv/vB*100:NaN;
+    rows.push({name,lA,vA,lB,vB,d,ok2,dv,pc,bad:ok2&&Math.abs(pc)>tol})};
+   row('P₂O₅','из кислоты',okA?rA.p2o5:NaN,'нужно под аммиак',okN?needEfk:NaN,2);
+   row('Аммофос','из кислоты',amA,'по аммиаку',amN,1);
+   if(fact>0){row('Аммофос','факт',fact,'расчёт по кислоте',amA,1);row('Аммофос','факт',fact,'расчёт по аммиаку',amN,1)}
+   cmpHtml=`<div class="cmpbox"><div class="cmph"><b>Сопоставление</b><span>допуск ±${f(tol,0)} %</span></div>
+    ${rows.map(x=>`<div class="cmpr${x.bad?' bad':x.ok2?' good':''}"><div class="cn">${x.name}: ${x.lA} — ${x.lB}</div>
+     <div class="cv"><span>${Number.isFinite(x.vA)&&x.vA>0?f(x.vA,x.d):'—'}</span><span class="vs">vs</span><span>${Number.isFinite(x.vB)&&x.vB>0?f(x.vB,x.d):'—'}</span>
+     <b>${x.ok2?(x.dv>0?'+':x.dv<0?'−':'')+f(Math.abs(x.dv),x.d)+' т · '+(x.pc>0?'+':x.pc<0?'−':'')+f(Math.abs(x.pc),1)+' %':'нет данных'}</b>
+     <em>${!x.ok2?'':x.bad?'расхождение':'в норме'}</em></div></div>`).join('')}
+    ${rows.some(x=>x.bad)?`<p class="cmpn">${rows[0].bad?(rows[0].dv>0?'P₂O₅ из кислоты больше, чем связано аммиаком — проверьте расход аммиака или кислоты. ':'Аммиака больше, чем нужно на P₂O₅ из кислоты — проверьте расход аммиака или кислоты. '):''}${rows.slice(2).some(x=>x.bad)?'Факт выпуска не сходится с расчётом — возможен недоучёт сырья, завышение или потери продукции.':''}</p>`:rows.some(x=>x.ok2)?'<p class="cmpn">Все цифры сходятся в пределах допуска.</p>':''}</div>`}
   if(t==='acid'){h=`<div class="main"><span>Фосфатное сырьё</span><span><b>${ok?f(r.raw,1):'—'}</b> <small>т</small></span></div>
    <div class="tiles">${tile('Серная кислота',ok?f(r.phys,1)+' т':'—')}${tile('в т.ч. МНГ',ok?f(r.mng,1)+' т':'—')}${tile('P₂O₅ из кислоты',ok?f(r.p2o5,2)+' т':'—')}${tile('Из этой ЭФК аммофоса',ok&&p.efk?f(r.p2o5/num(st().amm.efkN)/(num(st().amm.p)/100),1)+' т':'—')}</div>
    <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">${esc(p.supName)}: ρ ${f(p.rho,2)}, ${f(p.c,1)} % · K₁ ${f(p.k1,3)} · норма ${f(p.norm,3)}</p>`;
@@ -293,7 +309,7 @@ function viewInput(){const s=st(),d=S.draft;
   if(t==='prod'){h=`<div class="main"><span>${esc(p.name)}</span><span><b>${ok?f(r.prod,1):'—'}</b> <small>т</small></span></div>
    <div class="tiles">${tile('P₂O₅ в продукте',ok?f(r.pIn,2)+' т':'—')}${tile('N в продукте',ok?f(r.nIn,2)+' т':'—')}${tile('По норме: ЭФК P₂O₅',ok?f(r.needP,2)+' т':'—')}${tile('По норме: аммиак',ok?f(r.needN,2)+' т':'—')}${tile('По норме: фоссырьё',ok?f(r.needRaw,1)+' т':'—')}${tile('По норме: H₂SO₄ МНГ',ok?f(r.needMng,1)+' т':'—')}</div>
    <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">Нормы на 1 т 100 % P₂O₅: ЭФК ${f(p.efkN,3)} · фоссырьё ${f(p.nat,3)} · МНГ ${f(p.mng,3)} · NH₃ ${f(p.nh3,3)}</p>`}
-  $('#res').innerHTML=h;$('#wrn').innerHTML=w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')};
+  $('#res').innerHTML=h;$('#cmp').innerHTML=cmpHtml;$('#wrn').innerHTML=w.map(x=>`<div class="warn">${esc(x)}</div>`).join('')};
  function bind(root){document.querySelectorAll(root+' [data-k]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{
   d[el.dataset.k]=el.value;if((t==='acid'||t==='shift')&&['sup','unit'].includes(el.dataset.k)&&d.mode==='cnt'){d.a=lastEnd(d.sup,d.unit);qty()}save();upd()}))}
  bind('#app');qty();upd();
