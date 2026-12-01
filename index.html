@@ -89,6 +89,17 @@ details.sec>.secb{padding:0 14px 14px}details.sec[open]>summary{border-bottom:1p
 .jt{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.jt table{min-width:640px;font-size:14px}.jt th{background:var(--field);padding:8px 6px;vertical-align:bottom;line-height:1.2}
 .jt th small{font-weight:400}.jt td{padding:9px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.jt tbody tr{cursor:pointer}.jt tbody tr:active{background:var(--field)}
 .jt .fc{position:sticky;left:0;background:var(--bg);white-space:nowrap;font-weight:600;z-index:1}.jt th.fc{background:var(--field)}.jt tfoot td{font-weight:800;border-top:2px solid var(--ink)}.nil{color:var(--line)}
+mark{background:var(--sul);color:var(--sk);border-radius:3px;padding:0 1px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:inherit;font-size:14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rcard{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:8px 0;cursor:pointer}.rcard:active{background:var(--field)}
+.rmeta{font-size:12px;color:var(--mute);margin-bottom:3px}.rshop{background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 7px;font-weight:700;margin-right:4px}
+.rsn{margin:6px 0 0;font-size:14.5px}.rmore{display:block;margin-top:6px;font-size:13px;color:var(--teal);font-weight:700}
+.rrow{display:grid;gap:4px;margin-top:6px;font-size:14px}.rrow i{display:block;font-style:normal;font-size:11.5px;color:var(--mute)}
+.rpre{font:12.5px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;background:var(--field);border-radius:8px;padding:8px;margin:6px 0;white-space:pre}
+.rsec h3{margin:6px 0 10px;font-size:19px}.rsec p{margin:0 0 10px}.rhit{outline:3px solid var(--sul);outline-offset:3px;border-radius:4px}
+.rtw{overflow-x:auto;margin:8px 0 12px}.rtab{border-collapse:collapse;font-size:13.5px;min-width:520px}.rtab td,.rtab th{border:1px solid var(--line);padding:5px 6px;vertical-align:top;text-align:left}.rtab th{background:var(--field)}
+a.toc{display:block;padding:7px 0;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);font-size:15px}a.toc.l1{font-weight:700}a.toc.l2{padding-left:12px}a.toc.l3{padding-left:24px;font-size:14px}a.toc.l4{padding-left:36px;font-size:14px}
 details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}
 summary{font-weight:700;cursor:pointer;min-height:30px}
 @media(max-width:380px){.row3{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -109,7 +120,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='3.6';
+const APP_VERSION='4.0';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -369,9 +380,9 @@ function viewCheck(){const s=st(),a=s.amm;
 const secOpen=i=>(S.ui&&S.ui.sec&&S.ui.sec[i])?' open':'';
 function viewSettings(){const s=st();
  $('#app').innerHTML=`<h2>Настройки</h2>
- <div style="border:2px solid var(--sul);border-radius:12px;padding:12px;margin-bottom:14px"><b>Файл норм предприятия</b>
- <p class="note" style="margin:4px 0 8px">Нормы и коэффициенты не входят в приложение — их загружают из своего файла один раз. Файл хранится только у вас.</p>
- <div class="bar" style="margin:0"><label class="btn sm" style="display:inline-flex;color:var(--bg)">Загрузить файл норм<input type="file" id="nfile" accept=".json,application/json,text/plain" style="display:none"></label>
+ <div style="border:2px solid var(--sul);border-radius:12px;padding:12px;margin-bottom:14px"><b>Файлы предприятия: нормы и справочник</b>
+ <p class="note" style="margin:4px 0 8px">Нормы, коэффициенты и регламенты не входят в приложение — их загружают из своих файлов один раз. Файлы хранятся только у вас.</p>
+ <div class="bar" style="margin:0"><label class="btn sm" style="display:inline-flex;color:var(--bg)">Загрузить файл норм / справочника<input type="file" id="nfile" accept=".json,application/json,text/plain" style="display:none"></label>
  <button class="btn ghost sm" id="npaste" type="button">Вставить текстом</button><button class="btn ghost sm" id="nexp" type="button">Скопировать мои нормы</button></div>
  <textarea id="ntext" rows="3" style="display:none;margin-top:8px" placeholder="Вставьте текст файла норм и нажмите «Вставить текстом» ещё раз"></textarea></div>
  <p class="note">Задаются один раз. Каждая запись журнала сохраняет параметры на момент ввода — изменение настроек не меняет старые записи.</p>
@@ -428,6 +439,7 @@ function viewSettings(){const s=st();
   try{const o=JSON.parse(t.value);if(!o.settings||!Array.isArray(o.entries))throw 0;S=o;for(const k in DEF)if(S.settings[k]===undefined)S.settings[k]=clone(DEF[k]);S.draft=S.draft||{};save();msg('Восстановлено: записей '+o.entries.length);viewSettings()}catch(e){msg('Текст не похож на копию ТехноЛога.')}});
  const loadNorms=txt=>{let o;try{o=JSON.parse(txt)}catch(e){msg('Не удалось прочитать файл: это не файл норм ТехноЛога.');return}
   if(Array.isArray(o.entries)&&o.settings){S=o;for(const k in DEF)if(S.settings[k]===undefined)S.settings[k]=clone(DEF[k]);S.draft=S.draft||{};save();viewSettings();msg('Восстановлена копия: записей '+o.entries.length);return}
+  if(o.kind==='tehnolog-ref'){saveRef(o).then(()=>msg('Справочник загружен: '+o.docs.map(d=>d.shop).join(', '))).catch(()=>msg('Не хватает места в телефоне для справочника.'));return}
   const ns=o.kind==='tehnolog-norms'?o.settings:null;if(!ns){msg('В файле нет норм ТехноЛога.');return}
   for(const k in ns)s[k]=clone(ns[k]);save();viewSettings();$('#smsg').textContent='Нормы загружены: продуктов '+(st().products||[]).length+(o.title?' · '+o.title:'')};
  $('#nfile').addEventListener('change',e=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>loadNorms(String(rd.result));rd.readAsText(fl)});
@@ -440,9 +452,12 @@ function viewSettings(){const s=st();
 const CHEM={P:[['P₂O₅',141.94,2],['H₃PO₄',97.995,1],['P',30.974,1],['Ca₃(PO₄)₂',310.18,2]],K:[['K₂O',94.196,2],['K',39.098,1],['KCl',74.551,1]],
  N:[['N',14.007,1],['NH₃',17.031,1],['NH₄NO₃',80.043,2],['(NH₄)₂SO₄',132.14,2],['CO(NH₂)₂',60.056,2]],Ca:[['CaO',56.077,1],['Ca',40.078,1],['CaSO₄·2H₂O',172.17,1],['CaCO₃',100.09,1]],S:[['H₂SO₄',98.079,1],['SO₃',80.06,1],['S',32.06,1]]};
 const TD={mix:{c1:54,c2:0,c:40,m:100},k1:{norm:1.19,cp:26,acid:4.08,ca:94},chem:{g:'P',from:'P₂O₅',x:100},conc:{w:40,rho:1.303,M:98.079}};
-function viewTools(){const t=S.tools||(S.tools=clone(TD));for(const k in TD)t[k]??=clone(TD[k]);
+function viewTools(){if((S.ui&&S.ui.tools)!=='calc')return viewRef();viewCalc()}
+function toolSeg(cur){return`<div class="seg" role="group" style="margin-bottom:14px"><button type="button" data-tool="ref" aria-pressed="${cur==='ref'}">Справочник</button><button type="button" data-tool="calc" aria-pressed="${cur==='calc'}">Калькуляторы</button></div>`}
+function bindToolSeg(){document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>{S.ui=S.ui||{};S.ui.tools=b.dataset.tool;save();viewTools()}))}
+function viewCalc(){const t=S.tools||(S.tools=clone(TD));for(const k in TD)t[k]??=clone(TD[k]);
  const inp=(g,k,l,u)=>`<label>${l}<div class="in"><input type="number" inputmode="decimal" step="any" data-tg="${g}" data-tk="${k}" value="${esc(t[g][k])}"><span>${u}</span></div></label>`;
- $('#app').innerHTML=`<h2>Расчёты</h2>
+ $('#app').innerHTML=`<h2>Расчёты</h2>${toolSeg('calc')}
  <details open><summary>Смешение и разбавление растворов</summary><div class="row" style="margin-top:8px">${inp('mix','c1','Раствор 1','%')}${inp('mix','c2','Раствор 2 (вода = 0)','%')}${inp('mix','c','Нужно получить','%')}${inp('mix','m','Масса смеси','т')}</div><div class="card" id="o-mix"></div></details>
  <details><summary>K₁ из расходных норм</summary><div class="row" style="margin-top:8px">${inp('k1','norm','Норма P₂O₅ сырья','т/т')}${inp('k1','cp','P₂O₅ в сырье','%')}${inp('k1','acid','Норма кислоты МНГ','т/т')}${inp('k1','ca','Конц. кислоты для K₁','%')}</div><div class="card" id="o-k1"></div></details>
  <details><summary>Пересчёт соединений</summary><div class="row" style="margin-top:8px"><label>Группа<select id="cg">${Object.keys(CHEM).map(k=>`<option${t.chem.g===k?' selected':''}>${k}</option>`).join('')}</select></label>
@@ -456,9 +471,90 @@ function viewTools(){const t=S.tools||(S.tools=clone(TD));for(const k in TD)t[k]
   const it=CHEM[t.chem.g].find(i=>i[0]===t.chem.from)||CHEM[t.chem.g][0],mol=num(t.chem.x)/(it[1]/it[2]);
   $('#o-chem').innerHTML=CHEM[t.chem.g].filter(i=>i!==it).map(i=>`<div class="main" style="padding:3px 0"><span>${i[0]}</span><b style="font-size:24px">${f(mol*i[1]/i[2],3)}</b></div>`).join('');
   v=g('conc');const gl=v.w*v.rho*10;$('#o-conc').innerHTML=`<div class="main"><span>г/л</span><span><b>${f(gl,1)}</b></span></div><p style="margin:6px 0 0">${f(gl/v.M,3)} моль/л · ${f(gl/1000,3)} т вещества в 1 м³</p>`};
+ bindToolSeg();
  document.querySelectorAll('[data-tg]').forEach(el=>el.addEventListener('input',()=>{t[el.dataset.tg][el.dataset.tk]=el.value;save();out()}));
  $('#cg').addEventListener('change',e=>{t.chem.g=e.target.value;t.chem.from=CHEM[t.chem.g][0][0];save();viewTools();document.querySelectorAll('details')[2].open=true});
  $('#cf').addEventListener('change',e=>{t.chem.from=e.target.value;save();out()});out()}
+
+/* ---------- справочник по регламентам ---------- */
+const IDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{let q;try{q=indexedDB.open('tehnolog',1)}catch(e){return rej(e)}
+ q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.db=q.result;res(this.db)};q.onerror=()=>rej(q.error)})},
+ async get(k){const db=await this.open();return new Promise((res,rej)=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+ async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}};
+let REF=null,REFIDX=null,refState={q:'',shop:'all',open:null,hit:null,toc:null};
+const norm=t=>String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[\u00ad]/g,'').replace(/\s+/g,' ');
+const blockText=b=>b.p!=null?b.p:b.r?b.r.join(' · '):b.pre||'';
+function buildIdx(){REFIDX=[];REF.sections.forEach((sec,si)=>{REFIDX.push({si,bi:-1,t:norm(sec.n+' '+sec.t)});sec.b.forEach((b,bi)=>REFIDX.push({si,bi,t:norm(blockText(b))}))})}
+async function loadRef(){if(REF)return REF;try{REF=await IDB.get('ref')}catch(e){REF=null}if(REF)buildIdx();return REF}
+async function saveRef(o){REF=o;buildIdx();await IDB.put('ref',o)}
+const ENDS=/(иями|ями|ами|ого|его|ому|ему|ыми|ими|ией|ия|ие|ий|ый|ой|ая|яя|ое|ее|ые|ии|ам|ям|ах|ях|ов|ев|ей|ом|ем|ую|юю|ть|а|я|о|е|ы|и|у|ю|ь)$/;
+const stem=w=>w.length>4?w.replace(ENDS,''):w;
+const numRe=w=>new RegExp('(^|[^0-9.,])'+w.replace(/[.,]/g,'[.,]')+'(?![0-9])');
+function refSearch(q,shop){const pm=norm(q).match(/поз[а-я]*\.?\s*([0-9]+(?:[./-][0-9]+)?)/);const posRe=pm?new RegExp('поз[а-я]*\\.?\\s*(?:[0-9./-]+\\s*[,и]\\s*)*'+pm[1].replace(/[./-]/g,'[./-]')+'(?![0-9])'):null;const words=norm(q).split(/[^a-zа-я0-9₀-₉,.%]+/i).map(w=>w.replace(/^[.,]+|[.,]+$/g,'')).filter(w=>w.length>=2).map(stem);if(!words.length)return[];
+ const res=new Map();
+ for(const it of REFIDX){const sec=REF.sections[it.si];if(shop!=='all'&&REF.docs[sec.d].id!==shop)continue;
+  if(!words.every(w=>/^\d+([.,]\d+)?$/.test(w)?numRe(w).test(it.t):it.t.includes(w)))continue;
+  if(posRe&&!posRe.test(it.t))continue;
+  let sc=0;for(const w of words){let i=-1,c=0;while((i=it.t.indexOf(w,i+1))>-1&&c<5)c++;sc+=c}
+  if(it.bi<0)sc+=20;else if(norm(sec.t).includes(words[0]))sc+=6;
+  const key=it.si+':'+it.bi;res.set(key,{...it,sc})}
+ return[...res.values()].sort((a,b)=>b.sc-a.sc||a.si-b.si).slice(0,80)}
+function hl(text,words){let h=esc(text);for(const w of words){if(!w)continue;const re=new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/е/g,'[её]')+'[а-яёa-z0-9]*)','gi');h=h.replace(re,'<mark>$1</mark>')}return h}
+function snippet(b,words,hdr){const t=blockText(b);
+ if(b.pre){const lines=b.pre.split('\n'),i=Math.max(0,lines.findIndex(l=>words.some(w=>norm(l).includes(w))));return`<pre class="rpre">${hl(lines.slice(Math.max(0,i-1),i+4).join('\n'),words)}</pre>`}
+ if(b.r){const h=hdr&&hdr.r||[];return`<div class="rrow">${b.r.map((c,i)=>c?`<div><i>${esc(h[i]&&h[i]!==c?h[i]:'')}</i>${hl(c,words)}</div>`:'').join('')}</div>`}
+ const n=norm(t),i=Math.max(0,Math.min(...words.map(w=>{const k=n.indexOf(w);return k<0?1e9:k})));const a=Math.max(0,i-90),z=Math.min(t.length,i+220);
+ return`<p class="rsn">${a?'…':''}${hl(t.slice(a,z),words)}${z<t.length?'…':''}</p>`}
+function headerFor(sec,bi){for(let i=bi;i>=0;i--){const b=sec.b[i];if(!b.r)break;if(b.h)return b}return null}
+function renderSection(sec,words,hitBi){let out='',inTbl=false;
+ sec.b.forEach((b,bi)=>{const cls=bi===hitBi?' class="rhit" id="rhit"':'';
+  if(b.r){if(!inTbl){out+='<div class="rtw"><table class="rtab">';inTbl=true}
+   out+=`<tr${cls}>${b.r.map(c=>b.h?`<th>${hl(c,words)}</th>`:`<td>${hl(c,words)}</td>`).join('')}</tr>`;return}
+  if(inTbl){out+='</table></div>';inTbl=false}
+  if(b.pre)out+=`<pre class="rpre"${cls}>${hl(b.pre,words)}</pre>`;else out+=`<p${cls}>${hl(b.p,words)}</p>`});
+ if(inTbl)out+='</table></div>';return out||'<p class="note">В этом пункте нет текста — смотрите подпункты в оглавлении.</p>'}
+async function viewRef(){await loadRef();const st=refState;
+ if(!REF){$('#app').innerHTML=`<h2>Расчёты</h2>${toolSeg('ref')}<div class="empty">Справочник по регламентам ещё не загружен.<br>Загрузите файл справочника (его выдаёт технолог).<br><br>
+  <label class="btn" style="display:inline-flex;color:var(--bg)">Загрузить файл справочника<input type="file" id="rfile" accept=".json,application/json,text/plain" style="display:none"></label><div class="ok" id="rmsg"></div></div>`;
+  bindToolSeg();$('#rfile').addEventListener('change',e=>readRefFile(e.target.files&&e.target.files[0],()=>viewRef(),t=>$('#rmsg').textContent=t));return}
+ const shops=[['all','Все цеха'],...REF.docs.map(d=>[d.id,d.shop])];
+ $('#app').innerHTML=`<h2>Расчёты</h2>${toolSeg('ref')}
+ <div class="in" style="margin-bottom:10px"><input type="search" id="rq" placeholder="Например: pH пульпы, экстрактор, остановка" value="${esc(st.q)}" enterkeyhint="search" autocomplete="off"><span aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span></div>
+ <div class="chips">${shops.map(([k,l])=>`<button type="button" class="chip" data-shop="${k}" aria-pressed="${st.shop===k}">${esc(l)}</button>`).join('')}</div>
+ <div id="rres"></div>
+ <p class="note">${REF.docs.map(d=>esc(d.shop+(d.code?' — '+d.code:''))).join(' · ')}</p>`;
+ bindToolSeg();
+ const words=()=>norm(st.q).split(/[^a-zа-я0-9₀-₉,.%]+/i).map(w=>w.replace(/^[.,]+|[.,]+$/g,'')).filter(w=>w.length>=2).map(stem);
+ const draw=()=>{const box=$('#rres');
+  if(st.open!=null){const sec=REF.sections[st.open],d=REF.docs[sec.d],w=words();
+   box.innerHTML=`<button class="btn ghost sm" id="rback" type="button">← ${st.q?'К результатам':'К оглавлению'}</button>
+   <article class="rsec"><div class="rmeta"><span class="rshop">${esc(d.shop)}</span>${sec.pg?` лист ${sec.pg}`:''}</div><h3>${esc((sec.n?sec.n+' ':'')+sec.t)}</h3>${renderSection(sec,w,st.hit)}</article>
+   <div class="bar"><button class="btn ghost sm" id="rcopy" type="button">Скопировать раздел</button><button class="btn ghost sm" id="rprev" type="button">← Предыдущий пункт</button><button class="btn ghost sm" id="rnext" type="button">Следующий пункт →</button></div><div class="ok" id="rmsg"></div>`;
+   $('#rback').addEventListener('click',()=>{st.open=null;st.hit=null;draw()});
+   const go=k=>{const ni=st.open+k;if(ni>=0&&ni<REF.sections.length&&REF.sections[ni].d===sec.d){st.open=ni;st.hit=null;draw();scrollTo(0,0)}};
+   $('#rprev').addEventListener('click',()=>go(-1));$('#rnext').addEventListener('click',()=>go(1));
+   $('#rcopy').addEventListener('click',async()=>{const txt=`${d.shop}. ${sec.n} ${sec.t}${sec.pg?' (лист '+sec.pg+')':''}\n\n`+sec.b.map(b=>b.r?b.r.join(' | '):blockText(b)).join('\n');
+    try{await navigator.clipboard.writeText(txt);$('#rmsg').textContent='Раздел скопирован.'}catch(e){$('#rmsg').textContent='Не удалось скопировать.'}});
+   const h=document.getElementById('rhit');if(h)setTimeout(()=>h.scrollIntoView({block:'center'}),50);return}
+  if(!st.q.trim()){ // оглавление
+   const ds=REF.docs.map((d,di)=>[d,di]).filter(([d])=>st.shop==='all'||d.id===st.shop);
+   box.innerHTML=ds.map(([d,di])=>`<details class="sec"${st.toc===di||st.shop!=='all'?' open':''} data-di="${di}"><summary>${esc(d.shop)} <small style="color:var(--mute);font-weight:400">${esc(d.code)}</small></summary><div class="secb">
+    ${REF.sections.map((x,i)=>[x,i]).filter(([x])=>x.d===di&&x.n).map(([x,i])=>`<a href="#tools" class="toc l${x.n.split('.').length}" data-si="${i}">${esc(x.n+' '+x.t)}</a>`).join('')}</div></details>`).join('')
+    +'<p class="note">Введите слово для поиска или откройте оглавление регламента.</p>';
+   box.querySelectorAll('details.sec').forEach(dt=>dt.addEventListener('toggle',()=>{if(dt.open)st.toc=+dt.dataset.di}));
+   box.querySelectorAll('[data-si]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();st.open=+a.dataset.si;st.hit=null;draw();scrollTo(0,0)}));return}
+  const w=words(),hits=refSearch(st.q,st.shop);
+  box.innerHTML=`<p class="note">${hits.length?`Найдено: ${hits.length}${hits.length>=80?'+ (показаны первые 80, уточните запрос)':''}`:'Ничего не найдено. Попробуйте другое слово или часть слова.'}</p>`+
+   hits.map(h=>{const sec=REF.sections[h.si],d=REF.docs[sec.d],b=h.bi>=0?sec.b[h.bi]:null;
+    return`<div class="rcard" data-si="${h.si}" data-bi="${h.bi}" role="button" tabindex="0"><div class="rmeta"><span class="rshop">${esc(d.shop)}</span>${sec.pg?` лист ${sec.pg}`:''}</div>
+    <b>${hl((sec.n?sec.n+' ':'')+sec.t,w)}</b>${b?snippet(b,w,headerFor(sec,h.bi)):''}<span class="rmore">Открыть полностью →</span></div>`}).join('');
+  box.querySelectorAll('.rcard').forEach(c=>{const op=()=>{st.open=+c.dataset.si;st.hit=+c.dataset.bi;draw();scrollTo(0,0)};c.addEventListener('click',op);c.addEventListener('keydown',e=>{if(e.key==='Enter')op()})})};
+ let tm;$('#rq').addEventListener('input',e=>{st.q=e.target.value;st.open=null;clearTimeout(tm);tm=setTimeout(draw,220)});
+ document.querySelectorAll('[data-shop]').forEach(b=>b.addEventListener('click',()=>{st.shop=b.dataset.shop;st.open=null;document.querySelectorAll('[data-shop]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}));
+ draw()}
+function readRefFile(fl,done,say){if(!fl)return;const rd=new FileReader();rd.onload=async()=>{let o;try{o=JSON.parse(String(rd.result))}catch(e){say('Не удалось прочитать файл.');return}
+ if(o.kind!=='tehnolog-ref'){say('Это не файл справочника ТехноЛога.');return}
+ try{await saveRef(o);say('Справочник загружен: '+o.docs.map(d=>d.shop).join(', '));done&&done()}catch(e){say('Не хватает места в телефоне для справочника.')}};rd.readAsText(fl)}
 
 /* ---------- проверка обновлений ---------- */
 const vnum=v=>String(v).split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
