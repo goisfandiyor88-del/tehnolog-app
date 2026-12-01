@@ -5,6 +5,9 @@ on:
     paths: ['.github/workflows/build.yml', 'offline.html', 'icon-*.png']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -63,3 +66,11 @@ jobs:
         with:
           name: TehnoLog-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: "Опубликовать APK по постоянной ссылке"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk TehnoLog.apk
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk TehnoLog.apk --title "ТехноЛог для Android" --latest --notes "Установочный файл ТехноЛога. Приложение обновляется само при запуске с интернетом, переустанавливать APK не нужно. Нормы и справочник загружаются отдельно из файлов предприятия."
