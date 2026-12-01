@@ -164,7 +164,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='4.4.1';
+const APP_VERSION='4.5.0';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -201,7 +201,7 @@ function pgPerT(p){const q1=p.cao*p.kr*172*1000/(56*100*100);
  const qp=(p.cao*(100-p.kr)/100+p.cp*(100-p.kv)/100+p.no+p.os)/100*1000+p.pr*10;return(q1+qp)/1000}
 function calc(e){const p=e.p,t=e.type||'acid',z={type:t};
  if(t==='acid'){let phys;
-  if(e.mode==='cnt')phys=(num(e.b)-num(e.a))*p.rho;else if(e.mode==='m3')phys=num(e.v)*p.rho;else phys=num(e.v);
+  if(e.mode==='cnt')phys=(num(e.b)-num(e.a))*p.rho;else if(e.mode==='mng')phys=num(e.v)/(p.c/100);else if(e.mode==='m3')phys=num(e.v)*p.rho;else phys=num(e.v);
   const mng=phys*p.c/100,a94=mng/(p.k1conc/100),raw=(p.basis==='mng'?mng:a94)*p.k1;
   const p2o5=raw*p.cp/100/p.norm*(p.efk?p.kvyh/92:1);
   const dg=raw*pgPerT({...p.pg,cp:p.cp}),wet=dg*(100+p.pg.w)/100;
@@ -226,17 +226,17 @@ function totals(list){const T={acidPhys:0,efkPhys:0,mng:0,raw:0,p2o5:0,efkRaw:0,
 /* ---------- экран ввода ---------- */
 function lastEnd(sup,unit){const e=S.entries.filter(x=>(x.type||'acid')==='acid'&&x.sup===sup&&x.unit===unit&&x.mode==='cnt').sort((a,b)=>(a.date+a.shift+a.t).localeCompare(b.date+b.shift+b.t)).pop();return e?e.b:''}
 function viewInput(){const s=st(),d=S.draft;
- d.type??='shift';d.date??=today();d.shift??=s.shifts[0];d.sup??=s.suppliers[0]?.id;d.prod??=s.products[0]?.id;d.unit??=s.units[0];if(!S.ui||!S.ui.tonnes){S.ui=S.ui||{};S.ui.tonnes=1;if(!d.editId)d.mode='t'}d.mode??='t';d.nmode??='t';d.emode??='t100';
+ d.type??='shift';d.date??=today();d.shift??=s.shifts[0];d.sup??=s.suppliers[0]?.id;d.prod??=s.products[0]?.id;d.unit??=s.units[0];if(!S.ui||!S.ui.mng){S.ui=S.ui||{};S.ui.mng=1;if(!d.editId)d.mode='mng'}d.mode??='mng';d.nmode??='t';d.emode??='t100';
  if((d.type==='acid'||d.type==='shift')&&(!s.suppliers.length||!s.products.length)){$('#app').innerHTML=`<h2>Добро пожаловать в ТехноЛог</h2><div class="empty">Чтобы начать, загрузите файл предприятия <b>TehnoLog-zavod.json</b> (его выдаёт технолог).<br><br>
  <label class="btn" style="display:inline-flex">Загрузить файл предприятия<input type="file" id="ifile" style="display:none"></label><div class="ok" id="imsg"></div><br><a href="#settings">или задать нормы вручную в «Настройках»</a></div>`;
  $('#ifile').addEventListener('change',e=>readRefFile(e.target.files&&e.target.files[0],()=>viewInput(),t=>$('#imsg').textContent=t));return}
  const editing=d.editId?S.entries.find(x=>x.id===d.editId):null,t=d.type;
  const seg=(items,cur,attr)=>`<div class="seg" role="group">${items.map(([k,l])=>`<button type="button" data-${attr}="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
  let body='';
- if(t==='shift')d.mode='t';
+ if(t==='shift')d.mode='mng';
  const acidBody=`<div class="row" style="margin-top:10px"><label>Кислота от<select data-k="sup">${opt(s.suppliers,d.sup)}</select></label>
   <label>Продукт / сырьё<select data-k="prod">${opt(s.products,d.prod)}</select></label></div>
-  <div style="margin-top:12px${t==='shift'?';display:none':''}">${seg([['t','Тонны'],['m3','м³ по счётчику'],['cnt','Показания счётчика']],d.mode,'mode')}</div><div id="qty" style="margin-top:10px"></div>`;
+  <div style="margin-top:12px${t==='shift'?';display:none':''}">${seg([['mng','т МНГ'],['t','т физ. вес'],['m3','м³ по счётчику'],['cnt','Показания счётчика']],d.mode,'mode')}</div><div id="qty" style="margin-top:10px"></div>`;
  if(t==='acid')body=acidBody;
  if(t==='shift')body=`<h3 style="margin:14px 0 0">1. Расход серной кислоты и аммиака</h3>${acidBody}
   <h3 style="margin:18px 0 6px">2. Выпуск аммофоса <small style="font-weight:400;color:var(--mute)">— если уже известен</small></h3>
@@ -268,10 +268,10 @@ function viewInput(){const s=st(),d=S.draft;
   $('#qty').innerHTML=d.mode==='cnt'
   ?`<div class="row"><label>Показание на начало${numIn('a',d.a,'м³')}</label><label>На конец${numIn('b',d.b,'м³',1)}</label></div>
     <p class="note">Начальное показание подставляется из прошлой записи этой линии.</p>`
-  :`<label>${d.mode==='t'?'Расход кислоты, физ. вес':'Расход по счётчику'}${numIn('v',d.v,d.mode==='t'?'т':'м³',1)}</label>`;
+  :`<label>${d.mode==='mng'?'Расход кислоты в пересчёте на МНГ':d.mode==='t'?'Расход кислоты, физ. вес':'Расход по счётчику'}${numIn('v',d.v,d.mode==='mng'?'т МНГ':d.mode==='t'?'т':'м³',1)}</label>`;
   if(t==='shift'){const nh=`<label>Аммиак, т${numIn('nv',d.nv,'т',1)}</label>`;
    $('#qty').innerHTML=d.mode==='cnt'?$('#qty').innerHTML+`<div style="margin-top:10px">${nh}</div>`
-    :`<div class="row"><label>Серная кислота, т${numIn('v',d.v,'т',1)}</label><label>Аммиак, т${numIn('nv',d.nv,'т',1)}</label></div>`}
+    :`<div class="row"><label>Серная кислота, МНГ${numIn('v',d.v,'т МНГ',1)}</label><label>Аммиак, т${numIn('nv',d.nv,'т',1)}</label></div>`}
   bind('#qty')};
  const tile=(l,v)=>`<div><i>${l}</i><b>${v}</b></div>`;
  const upd=()=>{const e={...d,p:snapshot(d)},r=calc(e),p=e.p,ok=r.ok;let h='',w=[],cmpHtml='';
@@ -279,7 +279,7 @@ function viewInput(){const s=st(),d=S.draft;
    const pp=Number.isFinite(num(d.pp))&&num(d.pp)>0?num(d.pp):num(a.p),nh3=num(d.nv),fact=num(d.pv),okA=rA.ok,okN=nh3>0;
    const pN=okN?nh3/num(a.nh3):NaN,amN=pN/(pp/100),needEfk=pN*num(a.efkN),amA=okA?rA.p2o5/num(a.efkN)/(pp/100):NaN;
    h=`<div class="main"><span>P₂O₅ из кислоты (ЭФК)</span><span><b>${okA?f(rA.p2o5,2):'—'}</b> <small>т</small></span></div>
-   <div class="tiles">${tile('Серная кислота',okA?f(rA.phys,1)+' т':'—')}${tile('в т.ч. МНГ',okA?f(rA.mng,1)+' т':'—')}
+   <div class="tiles">${tile('Серная кислота, МНГ',okA?f(rA.mng,1)+' т':'—')}${tile('Физ. вес ('+f(eA.p.c,1)+' %)',okA?f(rA.phys,1)+' т':'—')}
    ${tile('Фосфатное сырьё',okA?f(rA.raw,1)+' т':'—')}${tile('Из этой ЭФК аммофоса',okA?f(amA,1)+' т':'—')}
    ${tile('Аммофос по аммиаку',okN?f(amN,1)+' т':'—')}${tile('P₂O₅ в нём (по аммиаку)',okN?f(pN,2)+' т':'—')}</div>
    <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">Кислота: ${esc(eA.p.supName)} ρ ${f(eA.p.rho,2)}, ${f(eA.p.c,1)} %, K₁ ${f(eA.p.k1,3)}, норма ${f(eA.p.norm,3)}, K вых ${f(eA.p.kvyh,0)} %. Аммиак: ${esc(a.name)}, ${f(num(a.nh3),3)} т NH₃ на 1 т P₂O₅, ЭФК ${f(num(a.efkN),3)}.</p>`;
@@ -298,7 +298,7 @@ function viewInput(){const s=st(),d=S.draft;
      <em>${!x.ok2?'':x.bad?'расхождение':'в норме'}</em></div></div>`).join('')}
     ${rows.some(x=>x.bad)?`<p class="cmpn">${rows[0].bad?(rows[0].dv>0?'P₂O₅ из кислоты больше, чем связано аммиаком — проверьте расход аммиака или кислоты. ':'Аммиака больше, чем нужно на P₂O₅ из кислоты — проверьте расход аммиака или кислоты. '):''}${rows.slice(2).some(x=>x.bad)?'Факт выпуска не сходится с расчётом — возможен недоучёт сырья, завышение или потери продукции.':''}</p>`:rows.some(x=>x.ok2)?'<p class="cmpn">Все цифры сходятся в пределах допуска.</p>':''}</div>`}
   if(t==='acid'){h=`<div class="main"><span>Фосфатное сырьё</span><span><b>${ok?f(r.raw,1):'—'}</b> <small>т</small></span></div>
-   <div class="tiles">${tile('Серная кислота',ok?f(r.phys,1)+' т':'—')}${tile('в т.ч. МНГ',ok?f(r.mng,1)+' т':'—')}${tile('P₂O₅ из кислоты',ok?f(r.p2o5,2)+' т':'—')}${tile('Из этой ЭФК аммофоса',ok&&p.efk?f(r.p2o5/num(st().amm.efkN)/(num(st().amm.p)/100),1)+' т':'—')}</div>
+   <div class="tiles">${tile('Серная кислота, МНГ',ok?f(r.mng,1)+' т':'—')}${tile('Физ. вес ('+f(p.c,1)+' %)',ok?f(r.phys,1)+' т':'—')}${tile('P₂O₅ из кислоты',ok?f(r.p2o5,2)+' т':'—')}${tile('Из этой ЭФК аммофоса',ok&&p.efk?f(r.p2o5/num(st().amm.efkN)/(num(st().amm.p)/100),1)+' т':'—')}</div>
    <p class="note" style="color:inherit;opacity:.8;margin:8px 0 0">${esc(p.supName)}: ρ ${f(p.rho,2)}, ${f(p.c,1)} % · K₁ ${f(p.k1,3)} · норма ${f(p.norm,3)}</p>`;
    if(Number.isFinite(r.m3)&&r.m3<0)w.push('Конечное показание меньше начального.');
    if(p.basis==='mng')w.push('K₁ сейчас умножается на МНГ. Если K₁ выведен на 94 % кислоту, сырьё занижено ≈ на 6 %. Основа выбирается в «Настройках».')}
@@ -318,7 +318,7 @@ function viewInput(){const s=st(),d=S.draft;
  sw('type','type');sw('mode','mode');sw('nmode','nmode');sw('emode','emode');
  $('#saveE').addEventListener('click',()=>{const keys=['date','shift','unit','type','note','sup','prod','mode','a','b','v','nmode','nv','emode','ev','ec','pv','pp','pn'];
   if(t==='shift'){const base={date:d.date,shift:d.shift,note:d.note||''},now=Date.now(),amU=s.units.find(u=>/аммоф/i.test(u))||d.unit;
-   const eA={id:uid(),t:now,...base,unit:d.unit,type:'acid',sup:d.sup,prod:d.prod,mode:'t',v:d.v};eA.p=snapshot({...eA,kvyh:d.kvyh});
+   const eA={id:uid(),t:now,...base,unit:d.unit,type:'acid',sup:d.sup,prod:d.prod,mode:'mng',v:d.v};eA.p=snapshot({...eA,kvyh:d.kvyh});
    const rA=calc(eA);if(!rA.ok){$('#msg').style.color='var(--warn)';$('#msg').textContent='Введите расход серной кислоты больше нуля.';return}
    const out=[eA],parts=[`«Кислота» ${f(rA.phys,1)} т`,`«Сырьё» ${f(rA.raw,1)} т`,`«P₂O₅ ЭФК» ${f(rA.p2o5,2)} т`];
    if(num(d.nv)>0){const eN={id:uid(),t:now+1,...base,unit:amU,type:'nh3',nmode:'t',nv:d.nv};eN.p=snapshot(eN);out.push(eN);parts.push(`«Аммиак» ${f(num(d.nv),2)} т`)}
@@ -339,11 +339,15 @@ function viewInput(){const s=st(),d=S.draft;
 /* ---------- журнал ---------- */
 let month=today().slice(0,7),armed=null;
 function entLine(e){const r=calc(e),t=r.type;
- if(t==='acid')return[`${esc(e.p.supName)} → ${esc(e.p.prodName)}`,f(r.raw,1)+' т сырья',`${e.mode==='t'?f(r.phys,1)+' т':f(r.m3,1)+' м³'} → МНГ ${f(r.mng,1)} т · P₂O₅ ${f(r.p2o5,2)} т${e.p.efk?' · ДГ '+f(r.dg,0)+' т':''}`];
+ if(t==='acid')return[`${esc(e.p.supName)} → ${esc(e.p.prodName)}`,f(r.raw,1)+' т сырья',`${e.mode==='mng'?'МНГ '+f(r.mng,1)+' т (физ. '+f(r.phys,1)+' т)':(e.mode==='t'?f(r.phys,1)+' т':f(r.m3,1)+' м³')+' → МНГ '+f(r.mng,1)+' т'} · P₂O₅ ${f(r.p2o5,2)} т${e.p.efk?' · ДГ '+f(r.dg,0)+' т':''}`];
  if(t==='nh3')return['Аммиак',f(r.nh3,2)+' т',e.nmode==='m3'?`${f(num(e.nv),1)} м³ × ${f(e.p.rho,3)}`:'по приборам учёта'];
  if(t==='efk')return['ЭФК на аммофос',f(r.pa,2)+' т P₂O₅',e.emode==='phys'?`${f(r.phys,1)} т × ${f(num(e.ec),1)} %`:'в 100 % P₂O₅'];
  return[esc(e.p.name),f(r.prod,1)+' т',`P₂O₅ ${f(r.pIn,2)} т · N ${f(r.nIn,2)} т · анализ ${f(r.pp,1)}:${f(r.pn,1)}`]}
-const COLS=[['acidPhys','Кислота','т',1],['mng','МНГ','т',1],['raw','Сырьё','т',1],['p2o5','P₂O₅ ЭФК','т',2],['nh3','Аммиак','т',2],['pa','ЭФК на АФ','т P₂O₅',2],['prod','Аммофос','т',1]];
+const COLS=[['mng','Кислота МНГ','т',1],['acidPhys','Кислота физ.','т',1],['raw','Сырьё','т',1],['p2o5','P₂O₅ ЭФК','т',2],['nh3','Аммиак','т',2],['pa','ЭФК на АФ','т P₂O₅',2],['prod','Аммофос','т',1]];
+function prevMonth(){const d=new Date(today().slice(0,8)+'01T00:00');d.setDate(0);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function closeNote(){const pm=prevMonth(),day=+today().slice(8,10);if(day>10||!S.entries.some(e=>e.date.slice(0,7)===pm))return'';
+ return`<div class="card" style="margin-top:12px"><b>${MN[+pm.slice(5)-1]} закрыт.</b> Отчёт за месяц по дням, сменам и с итогом по нормам готов.
+ <div class="bar" style="margin-top:8px"><button class="btn sm" id="xprev" type="button">Скачать отчёт за ${MN[+pm.slice(5)-1].toLowerCase()}</button></div></div>`}
 let logMode='table',logDay=null;
 function viewLog(){let list=S.entries.filter(e=>e.date.slice(0,7)===month).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift)||b.t-a.t);
  const T=totals(list);
@@ -364,7 +368,8 @@ function viewLog(){let list=S.entries.filter(e=>e.date.slice(0,7)===month).sort(
    <div class="acts"><button class="btn ghost sm" data-ed="${e.id}" type="button">Изменить</button><button class="btn danger sm" data-del="${e.id}" type="button">${armed===e.id?'Точно удалить?':'Удалить'}</button></div></div>`}).join('')}</section>`}).join(''):'';
  $('#app').innerHTML=`<h2>Журнал</h2>
  <div class="row"><label>Месяц<input class="plain" type="month" id="mon" value="${month}"></label>
- <label>&nbsp;<button class="btn ghost" id="cp" type="button">Скопировать для Excel</button></label></div>
+ <label>&nbsp;<button class="btn" id="xls" type="button">Скачать отчёт Excel</button></label></div>
+ ${closeNote()}
  <div class="seg" role="group" style="margin:12px 0"><button type="button" data-lm="table" aria-pressed="${logMode==='table'}">Таблица по графам</button><button type="button" data-lm="list" aria-pressed="${logMode==='list'}">Записи${logDay?' за '+new Date(logDay+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):''}</button></div>
  <div class="ok" id="lmsg"></div>
  ${!S.entries.some(e=>e.date.slice(0,7)===month)?'<div class="empty">За этот месяц записей нет.<br>Добавьте первую на вкладке «Ввод».</div>'
@@ -378,14 +383,135 @@ function viewLog(){let list=S.entries.filter(e=>e.date.slice(0,7)===month).sort(
   S.entries=S.entries.filter(x=>x.id!==armed);armed=null;save();viewLog()}));
  document.querySelectorAll('[data-ed]').forEach(b=>b.addEventListener('click',()=>{const e=S.entries.find(x=>x.id===b.dataset.ed);
   S.draft={...e,type:e.type||'acid',editId:e.id,kvyh:e.p.kvyh};delete S.draft.p;delete S.draft.id;delete S.draft.t;save();location.hash='input'}));
- $('#cp').addEventListener('click',async()=>{const all=S.entries.filter(e=>e.date.slice(0,7)===month);const g=(v,d)=>Number.isFinite(v)&&v!==0?f(v,d):'';let txt;
-  if(logMode==='table'){const ks=[...new Set(all.map(e=>e.date+'|'+e.shift))].sort();
-   txt=['Дата\tСмена\t'+COLS.map(c=>c[1]+', '+c[2]).join('\t'),...ks.map(k=>{const [dt,sh]=k.split('|'),R=totals(all.filter(e=>e.date===dt&&e.shift===sh));return dt+'\t'+sh+'\t'+COLS.map(c=>g(R[c[0]],c[3])).join('\t')}),'Итого\t\t'+COLS.map(c=>g(totals(all)[c[0]],c[3])).join('\t')].join('\n')}
-  else{const h=['Дата','Смена','Цех','Вид записи','Описание','Кислота физ., т','МНГ, т','Сырьё, т','P2O5 ЭФК, т','ФГ сух., т','Аммиак, т','ЭФК на АФ (P2O5), т','Аммофос, т','P2O5 в АФ, т','Примечание'];
-   const rows=[...all].sort((a,b)=>(a.date+a.shift).localeCompare(b.date+b.shift)).map(e=>{const r=calc(e);return[e.date,e.shift,e.unit,TYPES[r.type],entLine(e)[0].replace(/&[a-z#0-9]+;/g,''),g(r.phys,3),g(r.mng,3),g(r.raw,3),g(r.p2o5,3),g(r.dg,2),g(r.nh3,3),g(r.pa,3),g(r.prod,3),g(r.pIn,3),e.note||''].join('\t')});
-   txt=[h.join('\t'),...rows].join('\n')}
-  try{await navigator.clipboard.writeText(txt);$('#lmsg').textContent='Скопировано — вставьте в Excel.'}catch(err){$('#lmsg').textContent='Не удалось скопировать в этом браузере.'}})}
+ $('#xls').addEventListener('click',()=>downloadReport(month,$('#lmsg')));
+ $('#xprev')?.addEventListener('click',()=>downloadReport(prevMonth(),$('#lmsg')))}
 
+
+/* ---------- Excel (.xlsx) без библиотек ---------- */
+const XL=(()=>{const T=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
+ const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+ const zip=files=>{const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  for(const [name,txt] of files){const nb=enc.encode(name),db=enc.encode(txt),c=crc(db);
+   const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+   parts.push(new Uint8Array(h.buffer),nb,db);
+   const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(14,0x21,true);e.setUint32(16,c,true);e.setUint32(20,db.length,true);e.setUint32(24,db.length,true);e.setUint16(28,nb.length,true);e.setUint32(42,off,true);
+   cd.push(new Uint8Array(e.buffer),nb);off+=30+nb.length+db.length}
+  const L=cd.reduce((a,x)=>a+x.length,0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,L,true);z.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(z.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})};
+ const x=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+ const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+ const sheet=sh=>{const rows=sh.rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{if(v==null)return'';const o=typeof v==='object'?v:{v};const ref=col(ci)+(ri+1),s=o.s?` s="${o.s}"`:'';
+   if(o.v==null||o.v==='')return o.s?`<c r="${ref}"${s}/>`:'';if(typeof o.v==='number')return Number.isFinite(o.v)?`<c r="${ref}"${s}><v>${Math.round(o.v*1e6)/1e6}</v></c>`:`<c r="${ref}"${s}/>`;
+   return`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${x(o.v)}</t></is></c>`}).join('')}</row>`).join('');
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`+
+   `<sheetViews><sheetView workbookViewId="0">${sh.freeze?`<pane ySplit="${sh.freeze}" topLeftCell="A${sh.freeze+1}" activePane="bottomLeft" state="frozen"/>`:''}</sheetView></sheetViews>`+
+   `<cols>${sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>`+
+   (sh.merge&&sh.merge.length?`<mergeCells count="${sh.merge.length}">${sh.merge.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')+
+   `<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" paperSize="9" fitToHeight="0"/></worksheet>`};
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.0"/><numFmt numFmtId="165" formatCode="#,##0.00"/><numFmt numFmtId="166" formatCode="#,##0.000"/></numFmts>
+<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FF0F5E57"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF666666"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFB42318"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD7EBE7"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF4CC"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF9AA5A3"/></left><right style="thin"><color rgb="FF9AA5A3"/></right><top style="thin"><color rgb="FF9AA5A3"/></top><bottom style="thin"><color rgb="FF9AA5A3"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="17">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="165" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="166" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="1" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
+</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ const book=sheets=>zip([
+  ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${x(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+  ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',styles],...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheet(s)])]);
+ return{book}})();
+
+/* сохранение файла: ПК и браузер — обычная загрузка; Android-приложение — через «Поделиться» */
+async function saveFile(name,blob){const C=window.Capacitor;
+ if(C&&C.isNativePlatform&&C.isNativePlatform()){const P=C.Plugins||{};
+  if(!P.Filesystem||!P.Share)throw new Error('apk');
+  const u8=new Uint8Array(await blob.arrayBuffer());let bin='';for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+  const w=await P.Filesystem.writeFile({path:name,data:btoa(bin),directory:'CACHE'});
+  await P.Share.share({title:name,files:[w.uri],dialogTitle:'Сохранить или отправить отчёт'});return'share'}
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return'download'}
+
+const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const RCOLS=[['mng','Серная кислота МНГ','т',1],['acidPhys','Серная кислота физ. вес','т',1],['raw','Фосфатное сырьё','т',1],['p2o5','P₂O₅ в ЭФК (из кислоты)','т',2],['nh3','Аммиак','т',2],['pa','ЭФК на аммофос','т P₂O₅',2],['prod','Аммофос, физ. вес','т',1],['pIn','P₂O₅ в аммофосе','т',2]];
+function buildReport(ym){const s=st(),a=s.amm,[Y,M]=ym.split('-').map(Number),nd=new Date(Y,M,0).getDate(),per=MN[M-1].toLowerCase()+' '+Y;
+ const NS={1:4,2:5,3:10,0:12},TS={1:7,2:8,3:11,0:13};
+ const nv=(v,d,tot)=>({v:Number.isFinite(v)&&Math.abs(v)>1e-9?v:'',s:(tot?TS:NS)[d]});
+ const H=t=>({v:t,s:2}),TT=t=>({v:t,s:6}),C=t=>({v:t,s:3});
+ const dd=dt=>new Date(dt+'T00:00').toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'});
+ const wd=dt=>new Date(dt+'T00:00').toLocaleDateString('ru-RU',{weekday:'short'});
+ const made='Сформирован '+new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' в ТехноЛог '+APP_VERSION+'. Оперативные данные журнала, не первичный бухгалтерский учёт.';
+ const all=S.entries.filter(e=>e.date.slice(0,7)===ym),T=totals(all),W=RCOLS.length;
+ const hdr=RCOLS.map(c=>H(c[1]+', '+c[2]));
+ // 1. по дням
+ const days=[];let worked=0;
+ for(let i=1;i<=nd;i++){const dt=`${ym}-${String(i).padStart(2,'0')}`,de=all.filter(e=>e.date===dt),R=totals(de);if(de.length)worked++;
+  days.push([C(dd(dt)),C(wd(dt)),...RCOLS.map(c=>nv(R[c[0]],c[3])),{v:de.length||'',s:12}])}
+ const avg=RCOLS.map(c=>nv(worked?T[c[0]]/worked:NaN,c[3],1));
+ const sh1={name:'По дням',cols:[12,6,...RCOLS.map(()=>15),9],freeze:4,merge:[`A1:${String.fromCharCode(66+W+1)}1`,`A2:${String.fromCharCode(66+W+1)}2`],rows:[
+  [{v:'Отчёт по дням за '+per,s:1}],[{v:made,s:9}],[],
+  [H('Дата'),H('День'),...hdr,H('Записей')],...days,
+  [TT('Итого за месяц'),TT(''),...RCOLS.map(c=>nv(T[c[0]],c[3],1)),{v:all.length,s:13}],
+  [TT('Среднее в сутки'),TT(worked+' дн.'),...avg,TT('')]]};
+ // 2. по сменам
+ const keys=[...new Set(all.map(e=>e.date+'|'+e.shift))].sort();
+ const sr=keys.map(k=>{const [dt,sh]=k.split('|'),R=totals(all.filter(e=>e.date===dt&&e.shift===sh));return[C(dd(dt)),C(sh),...RCOLS.map(c=>nv(R[c[0]],c[3]))]});
+ const shs=[...new Set([...s.shifts,...all.map(e=>e.shift)])].filter(x=>all.some(e=>e.shift===x));
+ const sh2={name:'По сменам',cols:[12,8,...RCOLS.map(()=>15)],freeze:4,rows:[[{v:'Отчёт по сменам за '+per,s:1}],[{v:made,s:9}],[],
+  [H('Дата'),H('Смена'),...hdr],...sr,
+  ...shs.map(x=>{const R=totals(all.filter(e=>e.shift===x));return[TT('Итого смена'),TT(x),...RCOLS.map(c=>nv(R[c[0]],c[3],1))]}),
+  [TT('Итого за месяц'),TT(''),...RCOLS.map(c=>nv(T[c[0]],c[3],1))]]};
+ // 3. итог месяца + сверка с нормами
+ const cAvg=T.efkPhys>0?T.efkMng/T.efkPhys*100:num(s.k1conc),pp=T.prod?T.pIn/T.prod*100:num(a.p),P=T.pIn;
+ const N={pa:num(a.efkN),nh3:num(a.nh3),raw:num(a.nat),mng:num(a.mng)};
+ const F={pa:T.nPa?T.pa:T.efkP,nh3:T.nh3,raw:T.efkRaw,mng:T.efkMng};
+ const it=[['Выпуск аммофоса, физ. вес',T.prod,'т',1],['P₂O₅ в аммофосе (100 %)',T.pIn,'т',2],['Среднее P₂O₅ в аммофосе',T.prod?pp:NaN,'%',2],['N в аммофосе',T.nIn,'т',2],
+  ['Серная кислота МНГ',T.mng,'т',1],['Серная кислота физ. вес',T.acidPhys,'т',1],['Средняя концентрация кислоты на ЭФК',T.efkPhys?cAvg:NaN,'%',1],['Фосфатное сырьё',T.raw,'т',1],
+  ['P₂O₅ в ЭФК из кислоты',T.p2o5,'т',2],['ЭФК на аммофос',T.pa,'т P₂O₅',2],['Аммиак',T.nh3,'т',2],['Дней с записями',worked,'дн.',0],['Записей в журнале',all.length,'шт.',0]];
+ const rows3=[[{v:'Итог за '+per,s:1}],[{v:made,s:9}],[],[H('Показатель'),H('Значение'),H('Ед.')],...it.map(([l,v,u,d])=>[C(l),nv(v,d),C(u)]),[],
+  [{v:'Сверка с нормами расхода ('+(a.name||'аммофос')+', на 1 т 100 % P₂O₅)',s:14}],
+  [H('Сырьё'),H('Норма на 1 т P₂O₅'),H('Факт, т'),H('По норме, т'),H('Отклонение, т'),H('Отклонение, %'),H('Вывод')]];
+ const tol=num(s.tol);
+ for(const [k,l,d] of [['pa','ЭФК на аммофос, P₂O₅',2],['nh3','Аммиак',2],['raw','Фосфатное сырьё (натура)',1],['mng','Серная кислота, МНГ',1]]){
+  const nd2=P*N[k],fa=F[k],has=Number.isFinite(fa)&&fa>0&&Number.isFinite(nd2)&&nd2>0,dv=fa-nd2,pc=has?dv/nd2*100:NaN;
+  rows3.push([C(l),nv(N[k],3),nv(has?fa:NaN,d),nv(has?nd2:NaN,d),nv(has?dv:NaN,d),nv(pc,1),{v:!has?'нет данных':Math.abs(pc)<=0.5?'в норме':dv>0?'перерасход':'экономия',s:has&&Math.abs(pc)>tol?15:3}])}
+ const amA=T.efkP/N.pa/(pp/100),amN=T.nh3/N.nh3/(pp/100);
+ rows3.push([],[{v:'Сопоставление выпуска',s:14}],[H('Аммофос'),H('т'),H('к факту, %')],
+  [C('Факт'),nv(T.prod,1),C('')],[C('Расчёт по кислоте'),nv(amA,1),nv(T.prod&&amA?(T.prod-amA)/amA*100:NaN,1)],[C('Расчёт по аммиаку'),nv(amN,1),nv(T.prod&&amN?(T.prod-amN)/amN*100:NaN,1)],
+  [],[{v:'Минус в отклонении — экономия, плюс — перерасход. Допуск '+f(tol,0)+' %. Сырьё и кислота сравниваются верно, если вся ЭФК месяца пошла на аммофос, без учёта остатков в ёмкостях.',s:9}]);
+ const sh3={name:'Итог месяца',cols:[40,18,14,14,15,15,14],rows:rows3,merge:['A1:G1','A2:G2']};
+ // 4. по месяцам года
+ const mr=[];const TY=totals(S.entries.filter(e=>e.date.slice(0,4)===String(Y)));
+ for(let m=1;m<=12;m++){const k=`${Y}-${String(m).padStart(2,'0')}`,L=S.entries.filter(e=>e.date.slice(0,7)===k),R=totals(L);mr.push([C(MN[m-1]),...RCOLS.map(c=>nv(R[c[0]],c[3])),{v:new Set(L.map(e=>e.date)).size||'',s:12}])}
+ const sh4={name:'По месяцам '+Y,cols:[14,...RCOLS.map(()=>15),10],freeze:4,rows:[[{v:'Отчёт по месяцам за '+Y+' год',s:1}],[{v:made,s:9}],[],[H('Месяц'),...hdr,H('Дней')],...mr,
+  [TT('Итого за год'),...RCOLS.map(c=>nv(TY[c[0]],c[3],1)),{v:new Set(S.entries.filter(e=>e.date.slice(0,4)===String(Y)).map(e=>e.date)).size,s:13}]]};
+ // 5. все записи
+ const er=[...all].sort((p,q)=>(p.date+p.shift).localeCompare(q.date+q.shift)||p.t-q.t).map(e=>{const r=calc(e);
+  return[C(dd(e.date)),C(e.shift),C(e.unit),C(TYPES[r.type]),C(entLine(e)[0].replace(/&[a-z#0-9]+;/g,'')),nv(r.mng,3),nv(r.phys,3),nv(r.raw,3),nv(r.p2o5,3),nv(r.nh3,3),nv(r.pa,3),nv(r.prod,3),nv(r.pIn,3),{v:e.note||'',s:16}]});
+ const sh5={name:'Записи',cols:[12,8,14,16,30,12,12,12,12,12,12,12,12,30],freeze:4,rows:[[{v:'Все записи журнала за '+per,s:1}],[{v:made,s:9}],[],
+  ['Дата','Смена','Цех','Вид записи','Описание','Кислота МНГ, т','Кислота физ., т','Сырьё, т','P₂O₅ ЭФК, т','Аммиак, т','ЭФК на АФ, т P₂O₅','Аммофос, т','P₂O₅ в АФ, т','Примечание'].map(H),...er]};
+ return XL.book([sh1,sh2,sh3,sh4,sh5])}
+async function downloadReport(ym,out){try{const r=await saveFile(`ТехноЛог отчёт ${ym}.xlsx`.replace(/[^\x20-\x7E]/g,c=>/[А-Яа-яЁё]/.test(c)?c:'_'),buildReport(ym));
+  out&&(out.textContent=r==='share'?'Отчёт готов — выберите, куда сохранить или отправить.':'Отчёт Excel скачан (папка «Загрузки» или куда укажете).')}
+ catch(e){out&&(out.textContent=e&&e.message==='apk'?'Чтобы сохранять Excel на телефоне, переустановите приложение по новой ссылке APK (один раз). На ПК отчёт скачивается сразу.':'Не удалось сохранить файл: '+(e&&e.message||e))}}
 /* ---------- сверка: обратный расчёт ---------- */
 let rec={from:today().slice(0,8)+'01',to:today(),ov:{}};
 function viewCheck(){const s=st(),a=s.amm;
