@@ -157,7 +157,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='4.2';
+const APP_VERSION='4.3';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -220,7 +220,9 @@ function totals(list){const T={acidPhys:0,efkPhys:0,mng:0,raw:0,p2o5:0,efkRaw:0,
 function lastEnd(sup,unit){const e=S.entries.filter(x=>(x.type||'acid')==='acid'&&x.sup===sup&&x.unit===unit&&x.mode==='cnt').sort((a,b)=>(a.date+a.shift+a.t).localeCompare(b.date+b.shift+b.t)).pop();return e?e.b:''}
 function viewInput(){const s=st(),d=S.draft;
  d.type??='shift';d.date??=today();d.shift??=s.shifts[0];d.sup??=s.suppliers[0]?.id;d.prod??=s.products[0]?.id;d.unit??=s.units[0];if(!S.ui||!S.ui.tonnes){S.ui=S.ui||{};S.ui.tonnes=1;if(!d.editId)d.mode='t'}d.mode??='t';d.nmode??='t';d.emode??='t100';
- if((d.type==='acid'||d.type==='shift')&&(!s.suppliers.length||!s.products.length)){$('#app').innerHTML='<div class="empty">Нормы ещё не загружены.<br>Откройте «Настройки» → «Загрузить файл норм»<br>или добавьте продукты вручную.<br><br><a class="btn" href="#settings">Открыть настройки</a></div>';return}
+ if((d.type==='acid'||d.type==='shift')&&(!s.suppliers.length||!s.products.length)){$('#app').innerHTML=`<h2>Добро пожаловать в ТехноЛог</h2><div class="empty">Чтобы начать, загрузите файл предприятия <b>TehnoLog-zavod.json</b> (его выдаёт технолог).<br><br>
+ <label class="btn" style="display:inline-flex">Загрузить файл предприятия<input type="file" id="ifile" style="display:none"></label><div class="ok" id="imsg"></div><br><a href="#settings">или задать нормы вручную в «Настройках»</a></div>`;
+ $('#ifile').addEventListener('change',e=>readRefFile(e.target.files&&e.target.files[0],()=>viewInput(),t=>$('#imsg').textContent=t));return}
  const editing=d.editId?S.entries.find(x=>x.id===d.editId):null,t=d.type;
  const seg=(items,cur,attr)=>`<div class="seg" role="group">${items.map(([k,l])=>`<button type="button" data-${attr}="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
  let body='';
@@ -420,9 +422,9 @@ function setSkin(k){S.ui=S.ui||{};S.ui.skin=k;save();document.documentElement.da
 const secOpen=i=>(S.ui&&S.ui.sec&&S.ui.sec[i])?' open':'';
 function viewSettings(){const s=st();
  $('#app').innerHTML=`<h2>Настройки</h2>
- <div style="border:2px solid var(--sul);border-radius:12px;padding:12px;margin-bottom:14px"><b>Файлы предприятия: нормы и справочник</b>
+ <div style="border:2px solid var(--sul);border-radius:12px;padding:12px;margin-bottom:14px"><b>Файл предприятия: нормы и справочник</b>
  <p class="note" style="margin:4px 0 8px">Нормы, коэффициенты и регламенты не входят в приложение — их загружают из своих файлов один раз. Файлы хранятся только у вас.</p>
- <div class="bar" style="margin:0"><label class="btn sm" style="display:inline-flex;color:var(--bg)">Загрузить файл норм / справочника<input type="file" id="nfile" accept=".json,application/json,text/plain" style="display:none"></label>
+ <div class="bar" style="margin:0"><label class="btn sm" style="display:inline-flex;color:var(--bg)">Загрузить файл предприятия<input type="file" id="nfile" style="display:none"></label>
  <button class="btn ghost sm" id="npaste" type="button">Вставить текстом</button><button class="btn ghost sm" id="nexp" type="button">Скопировать мои нормы</button></div>
  <textarea id="ntext" rows="3" style="display:none;margin-top:8px" placeholder="Вставьте текст файла норм и нажмите «Вставить текстом» ещё раз"></textarea></div>
  <div style="margin-bottom:14px"><b>Оформление</b><div class="skins" style="margin-top:8px">${[['chem','Химзавод','linear-gradient(135deg,#0b3f3c,#1b7a6f)'],['sulfur','Сера','linear-gradient(135deg,#f2c200,#f7d54a)'],['night','Ночная смена','linear-gradient(135deg,#0a2a28,#124542)'],['classic','Классика','linear-gradient(135deg,#ffffff,#e8ecea)']].map(([k,l,g])=>`<button type="button" class="skin" data-skin="${k}" aria-pressed="${curSkin()===k}"><i style="background:${g}"></i>${l}</button>`).join('')}</div></div>
@@ -479,8 +481,10 @@ function viewSettings(){const s=st();
  $('#exp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));msg('Копия скопирована. Сохраните её в заметках или отправьте себе в Telegram.')}catch(e){$('#bk').style.display='block';$('#bk').value=JSON.stringify(S);msg('Скопируйте текст из поля вручную.')}});
  $('#imp').addEventListener('click',()=>{const t=$('#bk');if(t.style.display!=='block'){t.style.display='block';t.focus();msg('Вставьте копию в поле и нажмите ещё раз.');return}
   try{const o=JSON.parse(t.value);if(!o.settings||!Array.isArray(o.entries))throw 0;S=o;for(const k in DEF)if(S.settings[k]===undefined)S.settings[k]=clone(DEF[k]);S.draft=S.draft||{};save();msg('Восстановлено: записей '+o.entries.length);viewSettings()}catch(e){msg('Текст не похож на копию ТехноЛога.')}});
- const loadNorms=txt=>{let o;try{o=JSON.parse(txt)}catch(e){msg('Не удалось прочитать файл: это не файл норм ТехноЛога.');return}
+ const loadNorms=txt=>{let o;try{o=JSON.parse(String(txt).replace(/^\uFEFF/,'').trim())}catch(e){msg('Не удалось прочитать файл: это не файл норм ТехноЛога.');return}
   if(Array.isArray(o.entries)&&o.settings){S=o;for(const k in DEF)if(S.settings[k]===undefined)S.settings[k]=clone(DEF[k]);S.draft=S.draft||{};save();viewSettings();msg('Восстановлена копия: записей '+o.entries.length);return}
+  if(o.kind==='tehnolog-all'){const ns=o.norms&&o.norms.settings;if(ns)for(const k in ns)s[k]=clone(ns[k]);save();
+   saveRef(o.ref).then(()=>{viewSettings();$('#smsg').textContent='Загружено: нормы и справочник ('+o.ref.docs.map(d=>d.shop).join(', ')+').'}).catch(()=>{viewSettings();$('#smsg').textContent='Нормы загружены, но для справочника не хватило места.'});return}
   if(o.kind==='tehnolog-ref'){saveRef(o).then(()=>msg('Справочник загружен: '+o.docs.map(d=>d.shop).join(', '))).catch(()=>msg('Не хватает места в телефоне для справочника.'));return}
   const ns=o.kind==='tehnolog-norms'?o.settings:null;if(!ns){msg('В файле нет норм ТехноЛога.');return}
   for(const k in ns)s[k]=clone(ns[k]);save();viewSettings();$('#smsg').textContent='Нормы загружены: продуктов '+(st().products||[]).length+(o.title?' · '+o.title:'')};
@@ -557,7 +561,7 @@ function renderSection(sec,words,hitBi){let out='',inTbl=false;
  if(inTbl)out+='</table></div>';return out||'<p class="note">В этом пункте нет текста — смотрите подпункты в оглавлении.</p>'}
 async function viewRef(){await loadRef();const st=refState;
  if(!REF){$('#app').innerHTML=`<h2>Расчёты</h2>${toolSeg('ref')}<div class="empty">Справочник по регламентам ещё не загружен.<br>Загрузите файл справочника (его выдаёт технолог).<br><br>
-  <label class="btn" style="display:inline-flex;color:var(--bg)">Загрузить файл справочника<input type="file" id="rfile" accept=".json,application/json,text/plain" style="display:none"></label><div class="ok" id="rmsg"></div></div>`;
+  <label class="btn" style="display:inline-flex;color:var(--bg)">Загрузить файл справочника<input type="file" id="rfile" style="display:none"></label><div class="ok" id="rmsg"></div></div>`;
   bindToolSeg();$('#rfile').addEventListener('change',e=>readRefFile(e.target.files&&e.target.files[0],()=>viewRef(),t=>$('#rmsg').textContent=t));return}
  const shops=[['all','Все цеха'],...REF.docs.map(d=>[d.id,d.shop])];
  $('#app').innerHTML=`<h2>Расчёты</h2>${toolSeg('ref')}
@@ -594,7 +598,8 @@ async function viewRef(){await loadRef();const st=refState;
  let tm;$('#rq').addEventListener('input',e=>{st.q=e.target.value;st.open=null;clearTimeout(tm);tm=setTimeout(draw,220)});
  document.querySelectorAll('[data-shop]').forEach(b=>b.addEventListener('click',()=>{st.shop=b.dataset.shop;st.open=null;document.querySelectorAll('[data-shop]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}));
  draw()}
-function readRefFile(fl,done,say){if(!fl)return;const rd=new FileReader();rd.onload=async()=>{let o;try{o=JSON.parse(String(rd.result))}catch(e){say('Не удалось прочитать файл.');return}
+function readRefFile(fl,done,say){if(!fl)return;const rd=new FileReader();rd.onload=async()=>{let o;try{o=JSON.parse(String(rd.result).replace(/^\uFEFF/,'').trim())}catch(e){say('Не удалось прочитать файл.');return}
+ if(o.kind==='tehnolog-all'){const ns=o.norms&&o.norms.settings;if(ns)for(const k in ns)S.settings[k]=clone(ns[k]);save();o=o.ref}
  if(o.kind!=='tehnolog-ref'){say('Это не файл справочника ТехноЛога.');return}
  try{await saveRef(o);say('Справочник загружен: '+o.docs.map(d=>d.shop).join(', '));done&&done()}catch(e){say('Не хватает места в телефоне для справочника.')}};rd.readAsText(fl)}
 
