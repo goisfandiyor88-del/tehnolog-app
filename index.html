@@ -164,7 +164,7 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='4.4';
+const APP_VERSION='4.4.1';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -621,8 +621,12 @@ function readRefFile(fl,done,say){if(!fl)return;const rd=new FileReader();rd.onl
 
 /* ---------- проверка обновлений ---------- */
 const vnum=v=>String(v).split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
-async function doUpdate(){try{const regs=await navigator.serviceWorker?.getRegistrations?.()||[];for(const r of regs)await r.update().catch(()=>{});
- if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}location.reload()}
+async function doUpdate(){const bar=$('#upd');
+ // сначала убеждаемся, что новая версия скачивается целиком; если нет — ничего не трогаем
+ try{const r=await fetch('index.html?t='+Date.now(),{cache:'no-store'});const t=r.ok?await r.text():'';if(!t.includes('APP_VERSION'))throw 0}
+ catch(e){if(bar){bar.style.display='block';bar.textContent='Нет связи с сервером — обновление отложено, приложение работает на текущей версии.';setTimeout(()=>bar.style.display='none',4000)}return}
+ try{const regs=await navigator.serviceWorker?.getRegistrations?.()||[];for(const r of regs)await r.update().catch(()=>{})}catch(e){}
+ location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
  const b=$('#upd');if(vnum(j.version)>vnum(APP_VERSION)){b.style.display='block';b.innerHTML=`Доступна новая версия ${esc(j.version)}${j.note?' — '+esc(j.note):''}. <button class="btn sm" id="updBtn" type="button" style="background:var(--sul);color:var(--sk);margin-left:6px;min-height:36px">Обновить</button>`;
   $('#updBtn').addEventListener('click',doUpdate);return 'new'}

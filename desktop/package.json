@@ -1,7 +1,7 @@
 {
   "name": "tehnolog",
   "productName": "ТехноЛог",
-  "version": "4.3.1",
+  "version": "4.4.1",
   "description": "ТехноЛог — учёт расхода сырья и справочник по регламентам",
   "author": "ТехноЛог",
   "main": "main.js",
