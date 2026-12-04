@@ -76,8 +76,8 @@ td{padding:3px 2px;vertical-align:middle}
 td input{min-height:40px;padding:6px 8px;font-size:15px;background:var(--field);border:1px solid var(--line);border-radius:8px}
 .x{border:0;background:transparent;color:var(--warn);font-size:22px;width:40px;height:40px;cursor:pointer}
 .scroll{overflow-x:auto}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 1px 9px;text-decoration:none;color:var(--mute);font-size:11.5px;font-weight:600;min-height:58px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 1px 9px;text-decoration:none;color:var(--mute);font-size:10.5px;font-weight:600;min-height:58px}
 nav.tabs a svg{width:24px;height:24px}
 nav.tabs a[aria-current]{color:var(--ink)}nav.tabs a[aria-current] svg{color:var(--sk);background:var(--sul);border-radius:8px}
 :focus-visible{outline:3px solid var(--sul);outline-offset:2px}
@@ -148,6 +148,16 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
  .inres .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
  #upd{position:fixed;top:64px;left:210px;right:0;z-index:6}
 }
+.aichat{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}
+.aim{padding:10px 14px;border-radius:14px;max-width:92%;line-height:1.45;font-size:15px}
+.aim.u{align-self:flex-end;background:var(--teal);color:var(--bg);border-bottom-right-radius:4px}
+.aim.a{align-self:flex-start;background:var(--field);border:1px solid var(--line);border-bottom-left-radius:4px}
+.aim.e{border-color:var(--warn)}.aim.busy{opacity:.75;font-style:italic}
+.aim p{margin:0 0 8px}.aim p:last-child{margin-bottom:0}.aim ul{margin:4px 0 8px;padding-left:20px}.aim h4{margin:10px 0 4px;font-size:15px}
+.aim .rtw{margin:6px 0}.aitok{display:block;margin-top:6px;color:var(--mute);font-size:11px}
+.aiq{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.aiin textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.aisteps{margin:6px 0 12px;padding-left:22px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -159,12 +169,13 @@ summary{font-weight:700;cursor:pointer;min-height:30px}
  <a href="#log" data-t="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4"/></svg>Журнал</a>
  <a href="#check" data-t="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h10M4 12h7M4 17h5"/><path d="m14 15 2.5 2.5L21 12"/></svg>Сверка</a>
  <a href="#tools" data-t="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 11h1M14 11h1M9 15h1M14 15h1M9 18h1M14 18h1"/></svg>Расчёты</a>
+ <a href="#ai" data-t="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></svg>Помощник</a>
  <a href="#settings" data-t="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Настройки</a>
 </nav>
 <script>
 {
 /* ---------- данные ---------- */
-const APP_VERSION='4.5.0';
+const APP_VERSION='4.6.0';
 // Общие значения по умолчанию. Нормы и коэффициенты предприятия загружаются из файла норм (Настройки).
 const DEF={
  suppliers:[{id:'s1',name:'Поставщик 1',rho:1.83,c:94}],
@@ -761,8 +772,118 @@ async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Dat
 setTimeout(()=>checkUpdate(false),1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 
+/* ---------- ИИ-помощник технолога (Claude API, ключ пользователя) ---------- */
+const AIKEY='tehnolog.aikey',AIMODELS=[['claude-sonnet-5-5','Sonnet — основной (рекомендуется)'],['claude-haiku-5-5','Haiku — быстрее и дешевле'],['claude-opus-5-5','Opus — самый сильный, дороже']];
+const aiKey=()=>{try{return localStorage.getItem(AIKEY)||''}catch(e){return''}};
+const aiSet=()=>{S.ai=S.ai||{};S.ai.hist=S.ai.hist||[];S.ai.model=S.ai.model||AIMODELS[0][0];return S.ai};
+let aiBusy=false,aiStatus='';
+const STOP=new Set('как что где когда почему зачем какой какая какие каков сколько это этот эта при для или если надо нужно можно есть быть был была его ее их она они мне меня нас вас наш ваш так там тут все всё уже еще ещё только очень про над под без через после перед между также чтобы который которая которые'.split(' '));
+function aiSearch(q,shop,k=12){if(!REF||!REFIDX)return{error:'Справочник по регламентам не загружен в приложение.'};
+ const words=[...new Set(norm(q).split(/[^a-zа-я0-9,.%]+/i).map(w=>w.replace(/^[.,]+|[.,]+$/g,'')).filter(w=>w.length>=3&&!STOP.has(w)).map(stem))];
+ if(!words.length)return{error:'Пустой запрос'};
+ const docOk=si=>shop&&shop!=='all'?REF.docs[REF.sections[si].d].shop===shop:true;
+ const df=words.map(w=>{let c=0;for(const it of REFIDX)if(it.t.includes(w))c++;return c});
+ const idf=df.map(c=>Math.log(1+REFIDX.length/(1+c)));
+ const sc=[];for(const it of REFIDX){if(!docOk(it.si))continue;let s=0,m=0;words.forEach((w,i)=>{if(it.t.includes(w)){s+=idf[i];m++}});if(!m)continue;
+  if(it.bi<0)s*=1.6;s*=1+m/words.length;sc.push([s,it])}
+ sc.sort((a,b)=>b[0]-a[0]);const per={},out=[];
+ for(const [s,it] of sc){per[it.si]=(per[it.si]||0)+1;if(per[it.si]>3)continue;const sec=REF.sections[it.si],D=REF.docs[sec.d];
+  let txt=it.bi<0?sec.b.slice(0,3).map(blockText).join(' / '):[it.bi-1,it.bi,it.bi+1].filter(i=>i>=0&&i<sec.b.length).map(i=>blockText(sec.b[i])).join(' / ');
+  out.push({section_id:it.si,cex:D.shop,razdel:(sec.n?sec.n+' ':'')+sec.t,str:sec.pg||null,text:txt.replace(/\s+/g,' ').slice(0,700)});if(out.length>=k)break}
+ return out.length?{results:out}:{results:[],note:'Ничего не найдено — попробуйте другие слова, как они пишутся в регламенте.'}}
+function aiSection(id){if(!REF)return{error:'Справочник не загружен.'};const sec=REF.sections[id];if(!sec)return{error:'Нет такого раздела'};
+ const D=REF.docs[sec.d];let t='';for(const b of sec.b){t+=(b.r?'| '+b.r.join(' | ')+' |':b.pre||b.p||'')+'\n';if(t.length>16000){t+='…(раздел обрезан)';break}}
+ const subs=REF.sections.map((x,i)=>[x,i]).filter(([x])=>x.d===sec.d&&sec.n&&x.n.startsWith(sec.n+'.')).slice(0,40).map(([x,i])=>({section_id:i,razdel:x.n+' '+x.t}));
+ return{cex:D.shop,doc:D.code,razdel:(sec.n?sec.n+' ':'')+sec.t,str:sec.pg||null,text:t,podrazdely:subs}}
+function aiJournal(from,to){const L=S.entries.filter(e=>e.date>=from&&e.date<=to);if(!L.length)return{note:'За период записей нет.'};
+ const r=(v,d=2)=>Number.isFinite(v)&&v?Math.round(v*10**d)/10**d:0,T=totals(L),a=st().amm;
+ const row=R=>({kislota_mng_t:r(R.mng,1),kislota_fiz_t:r(R.acidPhys,1),fossyre_t:r(R.raw,1),p2o5_efk_iz_kisloty_t:r(R.p2o5),ammiak_t:r(R.nh3),efk_na_af_p2o5_t:r(R.pa),ammofos_t:r(R.prod,1),p2o5_v_ammofose_t:r(R.pIn)});
+ const days=[...new Set(L.map(e=>e.date))].sort().map(d=>({data:d,...row(totals(L.filter(e=>e.date===d)))}));
+ const shifts=[...new Set(L.map(e=>e.date+'|'+e.shift))].sort().slice(-40).map(k=>{const [d,s]=k.split('|');return{data:d,smena:s,...row(totals(L.filter(e=>e.date===d&&e.shift===s)))}});
+ const P=T.pIn,N={efk_p2o5:num(a.efkN),fossyre:num(a.nat),h2so4_mng:num(a.mng),nh3:num(a.nh3)},F={efk_p2o5:T.nPa?T.pa:T.efkP,fossyre:T.efkRaw,h2so4_mng:T.efkMng,nh3:T.nh3};
+ const sverka=P>0?Object.keys(N).map(k=>({syre:k,norma_na_1t_p2o5:N[k],fakt_t:r(F[k]),po_norme_t:r(P*N[k]),otkl_pct:F[k]?r((F[k]-P*N[k])/(P*N[k])*100,1):null})):'нет выпуска аммофоса за период';
+ return{period:[from,to],marka:a.name,itogo:row(T),po_dnyam:days.slice(-62),po_smenam_poslednie:shifts,sverka_s_normami:sverka,primechanie:'Оперативные данные журнала ТехноЛог.'}}
+const AITOOLS=[
+ {name:'search_regulations',description:'Поиск по постоянным технологическим регламентам цехов предприятия (ЭФК-2, ЭФК-3, Аммофос-2, Аммофос-3). Возвращает найденные фрагменты с цехом, разделом, страницей и section_id. Ищи словами, как они пишутся в регламенте (например «температура пульпы экстрактор», «пенообразование», «норма расхода аммиака»). Делай несколько поисков с разными словами, если первый не дал ответа.',
+  input_schema:{type:'object',properties:{query:{type:'string',description:'ключевые слова на русском'},shop:{type:'string',enum:['all','ЭФК-2','ЭФК-3','Аммофос-2','Аммофос-3'],description:'цех; all — все'}},required:['query']}},
+ {name:'read_section',description:'Прочитать полный текст раздела регламента по section_id из результатов поиска (таблицы построчно). Также возвращает список подразделов.',
+  input_schema:{type:'object',properties:{section_id:{type:'integer'}},required:['section_id']}},
+ {name:'get_journal',description:'Данные журнала ТехноЛог за период: итоги, по дням, по сменам, сверка с нормами расхода на аммофос. Кислота МНГ и физ. вес, фосфатное сырьё, P2O5 в ЭФК, аммиак, ЭФК на аммофос, выпуск аммофоса.',
+  input_schema:{type:'object',properties:{date_from:{type:'string',description:'ГГГГ-ММ-ДД'},date_to:{type:'string',description:'ГГГГ-ММ-ДД'}},required:['date_from','date_to']}}];
+function aiSystem(){const s=st(),a=s.amm;
+ const docs=REF?REF.docs.map(d=>d.shop+(d.code?' ('+d.code+')':'')).join(', '):'не загружены';
+ return`Ты — помощник технолога по производству фосфорных минеральных удобрений (ЭФК дигидратным способом, аммофос, МАФ, сложные удобрения, фосфогипс), встроенный в приложение ТехноЛог. Отвечай по-русски, коротко и по делу, как опытный технолог коллеге. Сегодня ${today()}.
+Область: только производство фосфорных удобрений — сырьё (фосфорит, серная кислота, аммиак), технология и режимы, материальные балансы, нормы расхода, качество, неполадки, контроль, безопасность и экология этих производств. На посторонние вопросы коротко скажи, что это вне твоей специализации.
+Источники: регламенты цехов (${docs}) — через инструменты search_regulations и read_section; данные журнала — через get_journal. Для любых цифр режима, норм и действий при неполадках сначала найди их в регламенте и укажи цех, раздел и страницу. Если в регламенте нет — так и скажи и пометь общие знания как «по общей практике отрасли». Не выдумывай цифры и номера пунктов. Противоречия между документами показывай.
+Расчёты — пошагово с единицами; различай физ. вес кислоты и МНГ (МНГ = физ. × концентрация/100), P₂O₅ в 100 % и физический вес. Порядок расчёта сырья по кислоте: МНГ/0,94 × K₁ = фосфатное сырьё; сырьё × P₂O₅ в сырье/100 / норма P₂O₅ сырья × (K вых/92) = P₂O₅ в ЭФК.
+По безопасности (аммиак, серная кислота, фтористые газы, работы в аппаратах) приводи требования регламента и не предлагай действий вопреки ему. Ответ не заменяет решение ответственного лица.
+Нормы предприятия из файла ТехноЛог:
+Кислота: ${s.suppliers.map(x=>`${x.name} ρ ${x.rho}, ${x.c} %`).join('; ')}.
+K₁ и нормы P₂O₅ сырья: ${s.products.map(p=>`${p.name}: K₁ ${p.k1}, норма ${p.norm}`).join('; ')}. K вых по умолчанию ${s.kvyh} %.
+Нормы на 1 т 100 % P₂O₅ в аммофосе: ${Object.values(s.ammPresets||{[a.grade]:a}).map(x=>`${x.name}: ЭФК ${x.efkN}, фоссырьё ${x.nat}, МНГ ${x.mng}, NH₃ ${x.nh3}`).join('; ')}. Текущая марка: ${a.name}.
+Смены: ${s.shifts.join(', ')}. Цеха: ${s.units.join(', ')}.
+Оформление: короткие абзацы, списки, таблицы markdown при сравнении цифр. Без эмодзи.`}
+async function aiCall(body,key){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));if(!r.ok){const m=j.error&&j.error.message||('HTTP '+r.status);const e=new Error(r.status===401?'Ключ не принят. Проверьте ключ в настройках помощника.':r.status===429?'Слишком много запросов — подождите минуту.':/credit|balance|billing/i.test(m)?'На счёте Claude API закончились средства — пополните баланс в console.anthropic.com.':m);throw e}return j}
+async function aiAsk(q){const A=aiSet(),key=aiKey();if(!key||aiBusy)return;await loadRef();aiBusy=true;
+ A.hist.push({role:'user',text:q});save();aiStatus='Думаю…';viewAI();
+ const msgs=A.hist.slice(-12).map(m=>({role:m.role,content:m.text}));let used={i:0,o:0};
+ try{for(let step=0;step<8;step++){const res=await aiCall({model:A.model,max_tokens:2500,system:aiSystem(),tools:AITOOLS,messages:msgs},key);
+   used.i+=res.usage?.input_tokens||0;used.o+=res.usage?.output_tokens||0;msgs.push({role:'assistant',content:res.content});
+   const calls=res.content.filter(c=>c.type==='tool_use');
+   if(res.stop_reason!=='tool_use'||!calls.length){const txt=res.content.filter(c=>c.type==='text').map(c=>c.text).join('\n').trim()||'(пустой ответ)';
+    A.hist.push({role:'assistant',text:txt,tok:used});break}
+   const out=[];for(const c of calls){let r;
+    if(c.name==='search_regulations'){aiStatus='Ищу в регламентах: «'+c.input.query+'»'+(c.input.shop&&c.input.shop!=='all'?' ('+c.input.shop+')':'');r=aiSearch(c.input.query,c.input.shop)}
+    else if(c.name==='read_section'){const x=REF&&REF.sections[c.input.section_id];aiStatus='Читаю: '+(x?REF.docs[x.d].shop+', '+(x.n?x.n+' ':'')+x.t:'раздел');r=aiSection(c.input.section_id)}
+    else if(c.name==='get_journal'){aiStatus='Смотрю журнал за '+c.input.date_from+' — '+c.input.date_to;r=aiJournal(c.input.date_from,c.input.date_to)}
+    else r={error:'нет такого инструмента'};
+    out.push({type:'tool_result',tool_use_id:c.id,content:JSON.stringify(r)})}
+   msgs.push({role:'user',content:out});if(location.hash==='#ai')viewAI();
+   if(step===7)A.hist.push({role:'assistant',text:'Не успел собрать ответ за отведённое число шагов. Уточните вопрос.',tok:used})}}
+ catch(e){A.hist.push({role:'assistant',text:'⚠ '+(e&&e.message&&!/fetch/i.test(e.message)?e.message:'Нет связи с сервером Claude. Помощнику нужен интернет.'),err:1})}
+ if(A.hist.length>40)A.hist=A.hist.slice(-40);aiBusy=false;aiStatus='';save();if(location.hash==='#ai')viewAI()}
+function md(t){const lines=esc(t).split('\n');let h='',list=false,tbl=[];
+ const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
+ const flushT=()=>{if(!tbl.length)return;const rows=tbl.filter(r=>!/^\|?\s*:?-{2,}/.test(r));h+='<div class="rtw"><table class="rtab">'+rows.map((r,i)=>'<tr>'+r.replace(/^\||\|$/g,'').split('|').map(c=>i===0?`<th>${inl(c.trim())}</th>`:`<td>${inl(c.trim())}</td>`).join('')+'</tr>').join('')+'</table></div>';tbl=[]};
+ for(const l of lines){if(/^\s*\|/.test(l)){if(list){h+='</ul>';list=false}tbl.push(l.trim());continue}flushT();
+  const m=l.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)/);if(m){if(!list){h+='<ul>';list=true}h+=`<li>${inl(m[1])}</li>`;continue}
+  if(list){h+='</ul>';list=false}const hm=l.match(/^#{1,4}\s+(.*)/);if(hm){h+=`<h4>${inl(hm[1])}</h4>`;continue}
+  if(l.trim())h+=`<p>${inl(l)}</p>`}
+ flushT();if(list)h+='</ul>';return h}
+let aiSetup=false;
+function viewAI(){const A=aiSet(),key=aiKey();
+ if(!key||aiSetup){$('#app').innerHTML=`<h2>Помощник технолога</h2>
+  <div class="card"><p style="margin:0 0 8px">ИИ-помощник по производству ЭФК и аммофоса. Сам ищет ответы в регламентах цехов из Справочника и в журнале, называет раздел и страницу, считает пошагово.</p>
+  <p class="note" style="margin:0">Работает через интернет на Claude API (Anthropic). Нужен ваш личный ключ API — оплата за каждый вопрос по тарифу Anthropic.</p></div>
+  <h3>Как получить ключ</h3><ol class="aisteps"><li>Откройте <b>console.anthropic.com</b> и зарегистрируйтесь.</li><li>В разделе <b>Billing</b> пополните баланс (нужна международная карта Visa/Mastercard) и задайте лимит расходов в месяц.</li><li>В разделе <b>API Keys</b> нажмите «Create Key» и скопируйте ключ (начинается с <code>sk-ant-</code>).</li><li>Вставьте его сюда.</li></ol>
+  <label>Ключ Claude API<input class="plain" id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(key)}"></label>
+  <label style="margin-top:10px">Модель<select id="aimodel">${AIMODELS.map(([v,l])=>`<option value="${v}"${A.model===v?' selected':''}>${l}</option>`).join('')}</select></label>
+  <div class="warn" style="color:var(--ink);margin-top:12px">С каждым вопросом на сервер Anthropic уходят ваш вопрос, найденные отрывки регламентов, нормы и, если нужно, цифры журнала. Ключ хранится только на этом устройстве и не попадает в резервную копию.</div>
+  <div class="bar" style="margin-top:12px"><button class="btn" id="aisave" type="button">Сохранить</button>${key?'<button class="btn ghost" id="aiback" type="button">Назад к чату</button><button class="btn danger sm" id="aidel" type="button">Удалить ключ</button>':''}</div><div class="ok" id="aimsg"></div>`;
+  $('#aisave').addEventListener('click',()=>{const v=$('#aikey').value.trim();if(!/^sk-ant-/.test(v)){$('#aimsg').textContent='Ключ должен начинаться с sk-ant-';return}
+   try{localStorage.setItem(AIKEY,v)}catch(e){}A.model=$('#aimodel').value;save();aiSetup=false;viewAI()});
+  $('#aiback')?.addEventListener('click',()=>{A.model=$('#aimodel').value;save();aiSetup=false;viewAI()});
+  $('#aidel')?.addEventListener('click',()=>{try{localStorage.removeItem(AIKEY)}catch(e){}viewAI()});return}
+ const QUICK=['Разбери расхождения по последней смене в журнале','Нормы технологического режима экстрактора ЭФК-3','Пенообразование в экстракторе: причины и действия','Сверка расхода сырья за текущий месяц с нормами'];
+ $('#app').innerHTML=`<h2>Помощник технолога</h2>
+  ${!REF?'<div class="warn" style="color:var(--ink)">Справочник регламентов не загружен — помощник будет отвечать без ссылок на регламенты. Загрузите файл предприятия в «Настройках».</div>':''}
+  <div class="aichat" id="aichat">${A.hist.length?A.hist.map(m=>`<div class="aim ${m.role==='user'?'u':'a'}${m.err?' e':''}">${m.role==='user'?esc(m.text).replace(/\n/g,'<br>'):md(m.text)}${m.tok?`<small class="aitok">${m.tok.i.toLocaleString('ru-RU')} → ${m.tok.o.toLocaleString('ru-RU')} токенов</small>`:''}</div>`).join('')
+   :`<div class="empty" style="margin:0">Спросите о технологии, режимах, неполадках, нормах или о цифрах в журнале.<div class="aiq">${QUICK.map(q=>`<button class="btn ghost sm" type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`}
+  ${aiBusy?`<div class="aim a busy">${esc(aiStatus||'Думаю…')}</div>`:''}</div>
+  <div class="aiin"><textarea id="aiq" rows="3" placeholder="Например: почему вырос P₂O₅ в отмытом фосфогипсе?"${aiBusy?' disabled':''}></textarea>
+  <div class="bar"><button class="btn" id="aisend" type="button"${aiBusy?' disabled':''}>Спросить</button><button class="btn ghost sm" id="ainew" type="button">Новый разговор</button><button class="btn ghost sm" id="aicfg" type="button">Ключ и модель</button></div></div>
+  <p class="note">Ответы ИИ проверяйте по регламенту — помощник указывает раздел и страницу. Модель: ${esc((AIMODELS.find(x=>x[0]===A.model)||[0,A.model])[1])}.</p>`;
+ const go=q=>{q=(q||'').trim();if(q)aiAsk(q)};
+ $('#aisend').addEventListener('click',()=>go($('#aiq').value));
+ $('#aiq').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();go($('#aiq').value)}});
+ document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.q)));
+ $('#ainew').addEventListener('click',()=>{if(aiBusy)return;A.hist=[];save();viewAI()});
+ $('#aicfg').addEventListener('click',()=>{aiSetup=true;viewAI()});
+ const c=$('#aichat');const last=c.lastElementChild;if(last&&A.hist.length)last.scrollIntoView({block:'start'})}
+
 /* ---------- навигация ---------- */
-const V={input:viewInput,log:viewLog,check:viewCheck,tools:viewTools,settings:viewSettings};
+const V={input:viewInput,log:viewLog,check:viewCheck,tools:viewTools,ai:viewAI,settings:viewSettings};
 let lastView=null;
 function route(){const k=V[location.hash.slice(1)]?location.hash.slice(1):'input';
  if(lastView==='input'&&k!=='input'&&S.draft&&S.draft.editId){S.draft={};save()}lastView=k;
